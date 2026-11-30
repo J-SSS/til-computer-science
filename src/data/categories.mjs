@@ -66,6 +66,13 @@ export const categories = [
 			},
 		],
 	},
+	{
+		dir: 'troubleshooting',
+		label: 'Troubleshooting',
+		// 벌레(버그)
+		glyph: '<path d="M9 7.5V7a3 3 0 0 1 6 0v.5"/><rect x="7" y="7.5" width="10" height="13" rx="5"/><path d="M12 12v8.5M7 12.5H3.5M17 12.5h3.5M7.3 17l-3 1.5M16.7 17l3 1.5M7.3 8.5 4.5 6.5M16.7 8.5l2.8-2"/>',
+		description: '장애·오류의 원인을 분석하고 해결한 사례',
+	},
 ];
 
 /** 분류 안내 페이지(Overview)의 파일 이름. 문서 수 집계와 전체 문서 목록에서 제외한다. */
