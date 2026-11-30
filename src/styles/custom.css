@@ -38,6 +38,11 @@
 	}
 }
 
+/* 본문 h2(큰 단락) 사이 간격 (Starlight 기본 1.5em) */
+.sl-markdown-content > .sl-heading-wrapper.level-h2:not(:first-child) {
+	margin-top: 2.25em;
+}
+
 /* 한글 본문: 단어 단위 줄바꿈 */
 .sl-markdown-content {
 	word-break: keep-all;
