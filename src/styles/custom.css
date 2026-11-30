@@ -20,6 +20,24 @@
 	--sl-content-width: 56rem;
 }
 
+/* 홈 히어로: 이미지 영역·50ch 너비 제한을 풀고 데스크톱에서는 한 줄로 표시 */
+.hero {
+	grid-template-columns: 100%;
+}
+.hero .copy > * {
+	max-width: none;
+}
+.hero .tagline {
+	font-size: var(--sl-text-lg);
+}
+/* LNB가 함께 보이므로 본문 폭이 충분한 화면(1280px 이상)에서만 한 줄로 고정 */
+@media (min-width: 80rem) {
+	.hero h1,
+	.hero .tagline {
+		white-space: nowrap;
+	}
+}
+
 /* 한글 본문: 단어 단위 줄바꿈 */
 .sl-markdown-content {
 	word-break: keep-all;
