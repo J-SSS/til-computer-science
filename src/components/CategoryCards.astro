@@ -1,0 +1,90 @@
+---
+/** 분류별 카드 그리드: 각 분류의 문서 수를 함께 보여준다. */
+import { getCollection } from 'astro:content';
+import { Icon } from '@astrojs/starlight/components';
+import { categories } from '../data/categories.mjs';
+
+const docs = await getCollection('docs');
+const countOf = (dir: string) =>
+	docs.filter((d) => d.id.startsWith(`${dir}/`) && !d.id.endsWith('index') && d.id !== dir).length;
+---
+
+<div class="category-grid not-content">
+	{
+		categories.map((c) => (
+			<a class="category-card" href={`/${c.dir}/`}>
+				<span class="icon">
+					<Icon name={c.icon as any} size="1.4rem" />
+				</span>
+				<span class="body">
+					<span class="title">
+						{c.label}
+						<span class="count">{countOf(c.dir)}</span>
+					</span>
+					<span class="desc">{c.description}</span>
+				</span>
+			</a>
+		))
+	}
+</div>
+
+<style>
+	.category-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 0.875rem;
+		margin-top: 1.5rem;
+	}
+	.category-card {
+		display: flex;
+		gap: 0.875rem;
+		align-items: flex-start;
+		padding: 1rem 1.125rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-black);
+		color: inherit;
+		text-decoration: none;
+		transition: border-color 0.15s, transform 0.15s;
+	}
+	.category-card:hover {
+		border-color: var(--sl-color-accent);
+		transform: translateY(-2px);
+	}
+	.icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 0.6rem;
+		color: var(--sl-color-accent-high);
+		background: var(--sl-color-accent-low);
+	}
+	.body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	.count {
+		font-size: var(--sl-text-xs);
+		font-weight: 500;
+		padding: 0 0.45rem;
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+		background: var(--sl-color-gray-6);
+	}
+	.desc {
+		font-size: var(--sl-text-sm);
+		line-height: 1.45;
+		color: var(--sl-color-gray-3);
+	}
+</style>

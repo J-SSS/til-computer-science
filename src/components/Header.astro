@@ -1,0 +1,107 @@
+---
+/**
+ * GNB: Starlight 기본 헤더에 상단 내비게이션 메뉴를 추가한 버전.
+ * 메뉴를 바꾸려면 아래 `gnb` 배열만 수정하면 된다.
+ */
+import config from 'virtual:starlight/user-config';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+const gnb = [
+	{ label: '홈', href: '/' },
+	{ label: '전체 문서', href: '/wiki/' },
+	{ label: '소개', href: '/about/' },
+];
+
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+const shouldRenderSearch =
+	config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex">
+		<SiteTitle />
+		<nav class="gnb sl-hidden md:sl-flex" aria-label="주요 메뉴">
+			{
+				gnb.map((item) => (
+					<a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+						{item.label}
+					</a>
+				))
+			}
+		</nav>
+	</div>
+	<div class="sl-flex print:hidden">{shouldRenderSearch && <Search />}</div>
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<div class="sl-flex social-icons"><SocialIcons /></div>
+		<ThemeSelect />
+	</div>
+</div>
+
+<style>
+	.header {
+		display: flex;
+		gap: var(--sl-nav-gap);
+		justify-content: space-between;
+		align-items: center;
+		height: 100%;
+	}
+
+	.title-wrapper {
+		overflow: clip;
+		padding: 0.25rem;
+		margin: -0.25rem;
+		min-width: 0;
+		align-items: center;
+		gap: 1.75rem;
+	}
+
+	.gnb {
+		gap: 0.25rem;
+		align-items: center;
+	}
+	.gnb a {
+		padding: 0.35rem 0.75rem;
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		transition: background-color 0.15s, color 0.15s;
+	}
+	.gnb a:hover {
+		color: var(--sl-color-white);
+		background-color: var(--sl-color-gray-6);
+	}
+	.gnb a[aria-current='page'] {
+		color: var(--sl-color-accent-high);
+		background-color: var(--sl-color-accent-low);
+	}
+
+	.right-group,
+	.social-icons {
+		gap: 1rem;
+		align-items: center;
+	}
+	.social-icons::after {
+		content: '';
+		height: 2rem;
+		border-inline-end: 1px solid var(--sl-color-gray-5);
+	}
+
+	@media (min-width: 50rem) {
+		.header {
+			display: grid;
+			grid-template-columns: auto 1fr auto;
+			align-content: center;
+		}
+		.header > :nth-child(2) {
+			justify-content: center;
+		}
+	}
+</style>

@@ -1,0 +1,47 @@
+/* 한글 가독성을 위한 폰트 스택 */
+:root {
+	--sl-font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, sans-serif;
+}
+
+/* 포인트 색상 (인디고 계열) */
+:root {
+	--sl-color-accent-low: #1e1b4b;
+	--sl-color-accent: #6366f1;
+	--sl-color-accent-high: #c7d2fe;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #e0e7ff;
+	--sl-color-accent: #4f46e5;
+	--sl-color-accent-high: #312e81;
+}
+
+/* 본문 콘텐츠 영역 너비 (Starlight 기본값 45rem) */
+:root {
+	--sl-content-width: 56rem;
+}
+
+/* 한글 본문: 단어 단위 줄바꿈 */
+.sl-markdown-content {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
+/* 도식(SVG) 공통 프레임 */
+.diagram {
+	margin: 1.5rem 0;
+	padding: 1.25rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+	background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+}
+.diagram svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.diagram figcaption {
+	margin-top: 0.75rem;
+	text-align: center;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
