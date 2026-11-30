@@ -18,6 +18,8 @@ export default defineConfig({
 		starlight({
 			title: 'CS Wiki',
 			description: '공부한 컴퓨터과학 지식을 모아 정리하는 위키',
+			logo: { src: './src/assets/logo.svg', alt: '' },
+			favicon: '/favicon.svg',
 			defaultLocale: 'root',
 			locales: {
 				root: { label: '한국어', lang: 'ko' },
