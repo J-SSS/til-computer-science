@@ -15,6 +15,7 @@ sidebar:
 - [x] [TLS 핸드셰이크](/web/tls-handshake/)
 - [ ] 쿠키와 세션
 - [x] [JWT 토큰 기반 로그인](/web/jwt-authentication/)
+- [ ] 토큰 바인딩 (DPoP, mTLS)
 - [ ] OAuth 2.0
 - [ ] CORS
 - [ ] REST API 설계
