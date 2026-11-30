@@ -1,6 +1,6 @@
 ---
 /**
- * 문서 제목 + 등록일·수정일.
+ * 문서 제목 + 등록일·수정일 + 연관 문서.
  * 날짜 우선순위: frontmatter(`created`, `lastUpdated`) → Git 기록.
  * Vercel은 얕은 clone으로 Git 이력이 잘릴 수 있으므로 문서에는 frontmatter 날짜를 적는 것을 기본으로 한다.
  * 분류 Overview, 홈, About 같은 안내 페이지에는 날짜를 표시하지 않는다.
@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { isMetaDoc } from '../data/categories.mjs';
+import { relatedDocsOf } from '../data/graph';
 
 const { entry, lastUpdated } = Astro.locals.starlightRoute;
 const isArticle = entry.id.includes('/') && !isMetaDoc(entry.id);
@@ -29,6 +30,8 @@ function gitCreated(filePath?: string): Date | undefined {
 const created: Date | undefined = isArticle ? (entry.data.created ?? gitCreated(entry.filePath) ?? new Date()) : undefined;
 // 수정 이력이 없으면 등록일을 최종 수정일로 표시한다.
 const updated: Date | undefined = isArticle ? (lastUpdated ?? created) : undefined;
+
+const related = isArticle ? await relatedDocsOf(entry.id) : [];
 
 const fmt = (d: Date) =>
 	new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' })
@@ -52,6 +55,16 @@ const fmt = (d: Date) =>
 		</p>
 	)
 }
+{
+	related.length > 0 && (
+		<nav class="doc-related" aria-label="연관 문서">
+			<span class="label">연관 문서</span>
+			{related.map((r) => (
+				<a href={r.href}>{r.title}</a>
+			))}
+		</nav>
+	)
+}
 
 <style>
 	.doc-dates {
@@ -69,5 +82,29 @@ const fmt = (d: Date) =>
 	.doc-dates time {
 		font-variant-numeric: tabular-nums;
 		color: var(--sl-color-gray-2);
+	}
+	.doc-related {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 0.75rem;
+		font-size: var(--sl-text-sm);
+	}
+	.doc-related .label {
+		margin-inline-end: 0.25rem;
+		color: var(--sl-color-gray-3);
+	}
+	.doc-related a {
+		padding: 0.15rem 0.65rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		transition: border-color 0.15s, color 0.15s;
+	}
+	.doc-related a:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent-high);
 	}
 </style>
