@@ -1,8 +1,8 @@
 ---
-title: 데이터베이스
+title: Database
 description: 인덱스, 트랜잭션, 정규화, 격리 수준
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

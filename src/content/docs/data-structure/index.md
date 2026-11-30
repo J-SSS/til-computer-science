@@ -1,8 +1,8 @@
 ---
-title: 자료구조
+title: Data Structure
 description: 배열, 리스트, 스택·큐, 트리, 해시, 그래프
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

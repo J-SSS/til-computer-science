@@ -1,8 +1,8 @@
 ---
-title: 운영체제
+title: Operating System
 description: 프로세스·스레드, 스케줄링, 메모리, 동기화
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

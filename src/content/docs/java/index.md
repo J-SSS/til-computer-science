@@ -2,7 +2,7 @@
 title: Java
 description: JVM, 언어 특성, Spring 프레임워크
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

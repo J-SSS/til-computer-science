@@ -1,8 +1,8 @@
 ---
-title: 네트워크
+title: Network
 description: OSI 7계층, TCP/IP, HTTP, DNS 등 통신의 원리
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

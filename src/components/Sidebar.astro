@@ -1,0 +1,83 @@
+---
+/**
+ * LNB: Starlight 기본 사이드바에 분류별 아이콘을 덧붙인다.
+ * 각 분류 그룹(<details>)은 바로 아래에 `/<dir>/...` 링크를 가지므로 이를 기준으로 아이콘을 지정한다.
+ * 아이콘 모양은 src/data/categories.mjs 의 glyph에서 관리한다.
+ */
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { categories, toSvg } from '../data/categories.mjs';
+
+const toDataUri = (glyph: string) => `url("data:image/svg+xml,${encodeURIComponent(toSvg(glyph))}")`;
+
+// 상위 분류를 먼저, 하위 그룹을 나중에 써서 하위 그룹 규칙이 우선 적용되게 한다.
+const rules = [
+	...categories.map((c) => ({ dir: c.dir, glyph: c.glyph })),
+	...categories.flatMap((c) => c.subgroups ?? []),
+]
+	.map(
+		({ dir, glyph }) =>
+			`.sidebar-content details:has(> ul > li > a[href^="/${dir}/"]) > summary .group-label { --lnb-icon: ${toDataUri(glyph)}; }`,
+	)
+	.join('\n');
+
+// 각 분류 그룹에 하위 문서 수 배지를 붙인다 (분류 개요 페이지는 제외).
+type Entry = { type: 'link'; href: string } | { type: 'group'; entries: Entry[]; badge?: unknown };
+const overviewHrefs = new Set(
+	[...categories, ...categories.flatMap((c) => c.subgroups ?? [])].map((c) => `/${c.dir}/`),
+);
+const countDocs = (entries: Entry[]): number =>
+	entries.reduce(
+		(n, e) => n + (e.type === 'group' ? countDocs(e.entries) : overviewHrefs.has(e.href) ? 0 : 1),
+		0,
+	);
+const addCounts = (entries: Entry[]) => {
+	for (const e of entries) {
+		if (e.type !== 'group') continue;
+		e.badge = { text: String(countDocs(e.entries)), variant: 'default', class: 'lnb-count' };
+		addCounts(e.entries);
+	}
+};
+addCounts(Astro.locals.starlightRoute.sidebar as Entry[]);
+---
+
+<Default />
+
+<style set:html={rules} is:global></style>
+
+<style is:global>
+	/* 분류 사이 간격 (Starlight 기본 0.5rem) */
+	.sidebar-content .top-level > li + li {
+		margin-top: 1.25rem;
+	}
+
+	.sidebar-content details > summary .group-label {
+		display: inline-flex;
+		flex: 1;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	/* 분류 오른쪽 문서 수 칩 */
+	.sidebar-content .group-label .lnb-count {
+		margin-inline-start: auto;
+		padding: 0 0.45rem;
+		min-width: 1.4rem;
+		border: none;
+		border-radius: 999px;
+		background-color: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+		font-size: 0.7rem;
+		font-weight: 600;
+		line-height: 1.25rem;
+		text-align: center;
+	}
+	.sidebar-content details > summary .group-label::before {
+		content: '';
+		flex: none;
+		width: 1.1rem;
+		height: 1.1rem;
+		background-color: var(--sl-color-accent-high);
+		-webkit-mask: var(--lnb-icon) center / contain no-repeat;
+		mask: var(--lnb-icon) center / contain no-repeat;
+	}
+</style>

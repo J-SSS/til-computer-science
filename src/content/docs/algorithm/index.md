@@ -1,8 +1,8 @@
 ---
-title: 알고리즘
+title: Algorithm
 description: 정렬, 탐색, DP, 그리디, 그래프 알고리즘
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

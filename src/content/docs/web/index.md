@@ -1,8 +1,8 @@
 ---
-title: 웹
+title: Web
 description: 브라우저 동작, 보안(TLS), 인증, 웹 아키텍처
 sidebar:
-  label: 개요
+  label: Overview
   order: 0
 ---
 

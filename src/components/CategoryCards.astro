@@ -1,8 +1,7 @@
 ---
 /** 분류별 카드 그리드: 각 분류의 문서 수를 함께 보여준다. */
 import { getCollection } from 'astro:content';
-import { Icon } from '@astrojs/starlight/components';
-import { categories } from '../data/categories.mjs';
+import { categories, toSvg } from '../data/categories.mjs';
 
 const docs = await getCollection('docs');
 const countOf = (dir: string) =>
@@ -14,7 +13,7 @@ const countOf = (dir: string) =>
 		categories.map((c) => (
 			<a class="category-card" href={`/${c.dir}/`}>
 				<span class="icon">
-					<Icon name={c.icon as any} size="1.4rem" />
+					<Fragment set:html={toSvg(c.glyph)} />
 				</span>
 				<span class="body">
 					<span class="title">
@@ -50,6 +49,10 @@ const countOf = (dir: string) =>
 	.category-card:hover {
 		border-color: var(--sl-color-accent);
 		transform: translateY(-2px);
+	}
+	.icon :global(svg) {
+		width: 1.4rem;
+		height: 1.4rem;
 	}
 	.icon {
 		display: grid;
