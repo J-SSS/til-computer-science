@@ -21,6 +21,11 @@ export default defineConfig({
 			description: '공부한 컴퓨터과학 지식을 모아 정리하는 위키',
 			logo: { src: './src/assets/logo.svg', alt: '' },
 			favicon: '/favicon.svg',
+			// SVG 파비콘을 지원하지 않는 브라우저(Safari 등)와 iOS 홈 화면용 아이콘
+			head: [
+				{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
+				{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+			],
 			defaultLocale: 'root',
 			locales: {
 				root: { label: '한국어', lang: 'ko' },
