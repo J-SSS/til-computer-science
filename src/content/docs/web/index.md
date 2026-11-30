@@ -13,7 +13,8 @@ sidebar:
 - [ ] 브라우저 렌더링 과정
 - [ ] 주소창에 URL을 입력하면 일어나는 일
 - [x] [TLS 핸드셰이크](/web/tls-handshake/)
-- [ ] 쿠키, 세션, JWT
+- [ ] 쿠키와 세션
+- [x] [JWT 토큰 기반 로그인](/web/jwt-authentication/)
 - [ ] OAuth 2.0
 - [ ] CORS
 - [ ] REST API 설계

@@ -1,0 +1,152 @@
+---
+/**
+ * JWT 구조 도식: 점(.)으로 구분된 세 부분과 각 부분을 디코딩한 내용.
+ * 색은 Starlight CSS 변수를 사용하므로 라이트/다크 테마에 맞춰 바뀐다.
+ */
+const parts = [
+	{
+		key: 'header',
+		x: 20,
+		title: 'Header',
+		sub: '서명 알고리즘과 토큰 타입',
+		lines: ['{', '  "alg": "HS256",', '  "typ": "JWT"', '}'],
+	},
+	{
+		key: 'payload',
+		x: 250,
+		title: 'Payload',
+		sub: '클레임 (사용자 정보·만료 시각)',
+		lines: ['{', '  "sub": "user1",', '  "role": "USER",', '  "iat": 1735689600,', '  "exp": 1735691400', '}'],
+	},
+	{
+		key: 'signature',
+		x: 480,
+		title: 'Signature',
+		sub: '위조 여부를 검증하는 서명',
+		lines: ['HMACSHA256(', '  base64Url(header)', '  + "." +', '  base64Url(payload),', '  secret', ')'],
+	},
+];
+const W = 220;
+---
+
+<figure class="diagram jwt">
+	<svg viewBox="0 0 720 330" role="img" aria-labelledby="jwt-title jwt-desc">
+		<title id="jwt-title">JWT 구조</title>
+		<desc id="jwt-desc">
+			JWT는 Header, Payload, Signature 세 부분을 Base64URL로 인코딩해 점으로 이은 문자열이다. Header에는 알고리즘,
+			Payload에는 클레임, Signature에는 Header와 Payload를 비밀 키로 서명한 값이 들어간다.
+		</desc>
+
+		<!-- 인코딩된 토큰 문자열 -->
+		<rect class="token-bar" x="20" y="14" width="680" height="46" rx="10" />
+		<text class="token" x="360" y="43">
+			<tspan class="t-header">eyJhbGciOiJIUzI1NiJ9</tspan><tspan class="dot">.</tspan><tspan class="t-payload"
+				>eyJzdWIiOiJ1c2VyMSIs…</tspan
+			><tspan class="dot">.</tspan><tspan class="t-signature">SflKxwRJSMeKKF2QT4…</tspan>
+		</text>
+
+		<!-- 연결선 -->
+		<path class="link l-header" d="M186 60 C186 80 130 80 130 100" />
+		<path class="link l-payload" d="M365 60 C365 80 360 80 360 100" />
+		<path class="link l-signature" d="M537 60 C537 80 590 80 590 100" />
+
+		<!-- 각 부분 -->
+		{
+			parts.map((p) => (
+				<g class={`part ${p.key}`}>
+					<rect x={p.x} y="100" width={W} height="212" rx="12" />
+					<text class="title" x={p.x + 16} y="128">
+						{p.title}
+					</text>
+					<text class="sub" x={p.x + 16} y="148">
+						{p.sub}
+					</text>
+					{p.lines.map((line, i) => (
+						<text class="code" x={p.x + 16} y={178 + i * 21} xml:space="preserve">
+							{line}
+						</text>
+					))}
+				</g>
+			))
+		}
+	</svg>
+	<figcaption>세 부분은 Base64URL 인코딩일 뿐 암호화가 아니다. 누구나 Header와 Payload를 디코딩해 읽을 수 있다.</figcaption>
+</figure>
+
+<style>
+	.jwt text {
+		font-family: var(--sl-font);
+	}
+	.token-bar {
+		fill: var(--sl-color-black);
+		stroke: var(--sl-color-gray-5);
+	}
+	.token,
+	.code {
+		font-family: var(--sl-font-mono) !important;
+	}
+	.token {
+		font-size: 15px;
+		font-weight: 600;
+		text-anchor: middle;
+	}
+	.dot {
+		fill: var(--sl-color-white);
+	}
+
+	/* 부분별 색 */
+	.t-header,
+	.header .title {
+		fill: var(--sl-color-orange-high);
+	}
+	.t-payload,
+	.payload .title {
+		fill: var(--sl-color-purple-high);
+	}
+	.t-signature,
+	.signature .title {
+		fill: var(--sl-color-green-high);
+	}
+	.header rect {
+		fill: var(--sl-color-orange-low);
+		stroke: var(--sl-color-orange);
+	}
+	.payload rect {
+		fill: var(--sl-color-purple-low);
+		stroke: var(--sl-color-purple);
+	}
+	.signature rect {
+		fill: var(--sl-color-green-low);
+		stroke: var(--sl-color-green);
+	}
+	.part rect {
+		stroke-width: 1.5;
+	}
+	.link {
+		fill: none;
+		stroke-width: 1.5;
+		stroke-dasharray: 4 4;
+	}
+	.l-header {
+		stroke: var(--sl-color-orange);
+	}
+	.l-payload {
+		stroke: var(--sl-color-purple);
+	}
+	.l-signature {
+		stroke: var(--sl-color-green);
+	}
+
+	.title {
+		font-size: 17px;
+		font-weight: 700;
+	}
+	.sub {
+		fill: var(--sl-color-gray-2);
+		font-size: 12px;
+	}
+	.code {
+		fill: var(--sl-color-white);
+		font-size: 13px;
+	}
+</style>
