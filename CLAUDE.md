@@ -27,10 +27,11 @@
 - `src/content/docs/`: 문서. 폴더가 LNB 분류
   - `index.mdx`: 홈 (splash 템플릿)
   - `about.md`: 소개
-  - `<분류>/index.md`: 분류 개요 (`sidebar.label: 개요`, `order: 0`)
+  - `<분류>/index.md`: 분류 개요 (`sidebar.label: Overview`, `order: 0`)
 - `src/data/categories.mjs`: 분류 정의. LNB(`toSidebar()`), 홈 카드, 전체 문서 페이지가 함께 사용
 - `src/components/Header.astro`: GNB (Starlight Header를 대체). 메뉴는 `gnb` 배열에서 수정
-- `src/components/CategoryCards.astro`: 홈 분류 카드 (문서 수 표시)
+- `src/components/Sidebar.astro`: LNB (Starlight Sidebar를 감싸서 분류별 아이콘 추가)
+- `src/components/CategoryCards.astro`: 홈 분류 카드 (문서 수 표시, LNB와 같은 아이콘)
 - `src/components/diagrams/`: 테마 대응 SVG 도식 컴포넌트
 - `src/pages/wiki.astro`: 전체 문서 목록 (`/wiki/`)
 - `src/styles/custom.css`: 폰트, 포인트 색상, 본문 너비(`--sl-content-width: 56rem`), 도식 프레임
@@ -38,8 +39,10 @@
 - `template/default.md`: 새 문서 템플릿
 
 ## 현재 분류
-- `network` 네트워크, `os` 운영체제, `data-structure` 자료구조, `algorithm` 알고리즘
-- `database` 데이터베이스, `web` 웹, `java` Java (`java/spring` 하위 그룹)
+- 분류명(LNB, 홈 카드, 분류 개요 제목)은 영문으로 표기
+- `network` Network, `os` Operating System, `data-structure` Data Structure, `algorithm` Algorithm
+- `database` Database, `web` Web, `java` Java (하위 그룹 `java/spring` Spring)
+- 분류 개요 페이지의 LNB 이름은 `Overview`
 
 ## 문서 작성 규칙
 - 위치: `src/content/docs/<분류>/<slug>.md(x)`
@@ -53,7 +56,8 @@
 - 문체: `~이다`, `~한다` 체로 통일
 - 주의·팁은 Starlight `Aside` 컴포넌트 사용 (`.mdx`)
 - 새 분류 추가
-  - `src/data/categories.mjs`에 항목 추가
+  - `src/data/categories.mjs`에 항목 추가 (`glyph`에 아이콘 SVG 포함)
+    - 아이콘: 24x24 viewBox, 선(stroke) 방식, 색 지정 없음. 분류의 의미가 바로 떠오르는 단순한 모양
   - `src/content/docs/<분류>/index.md` 생성
 
 ## 도식 작성 규칙
@@ -74,4 +78,50 @@
 
 ## 작업 후 확인
 - 문서나 설정을 바꾼 뒤 `npm run build`로 오류 확인
-- 커밋은 사용자가 요청할 때만 진행
+
+## 커밋 규칙
+- 커밋·푸시는 사용자가 요청할 때만 진행
+- `main` 브랜치에 바로 푸시해도 됨 (Vercel이 `main` 푸시마다 자동 배포)
+- **AI 흔적 금지**: `Co-Authored-By: Claude ...`, `Generated with Claude Code` 같은 문구를 넣지 않음
+- Conventional Commits 관례를 따름. 위키 본문은 "제품"으로 취급함
+- 형식
+  ```
+  <type>(<scope>): <설명>
+
+  - 변경 내용 (선택, 개조식)
+  ```
+  - type·scope는 영문 소문자, 설명은 한국어
+  - 콜론(`:`) 뒤에 공백 한 칸
+- type
+  - `feat`: 새 문서 작성, 기존 문서에 내용·도식 추가 / 사이트 새 기능
+  - `fix`: 틀린 내용·오타 정정 / 사이트 버그 수정
+  - `refactor`: 문서 위치·이름 변경, 분류 개편 / 동작 변화 없는 코드·구조 정리
+  - `docs`: README, CLAUDE.md 같은 저장소 안내 문서 (위키 본문에는 쓰지 않음)
+  - `chore`: 패키지 업데이트 등 그 밖의 잡무 (`chore(deps)`)
+  - `build`: 빌드·배포 설정 (`astro.config.mjs`, Vercel 설정)
+- scope: 바꾼 파일의 경로로 정함
+  - `src/content/docs/<폴더>/` 안의 문서 → 폴더 이름 (하위 폴더면 마지막 이름)
+    - `network`, `os`, `data-structure`, `algorithm`, `database`, `web`, `java`, `spring`
+  - 화면·컴포넌트·스타일 (`src/components/`, `src/styles/`, `src/pages/`) → `ui`
+  - 설정 파일 (`astro.config.mjs`, `content.config.ts`, `categories.mjs`) → `config`
+  - 패키지 (`package.json`, `package-lock.json`) → `deps`
+  - `docs`, `build`처럼 범위가 분명한 type은 scope를 생략해도 됨
+  - 새 분류를 추가하면 이 목록도 함께 갱신
+- 신규와 보완은 설명의 동사로 구분
+  - 새 문서: `~ 문서 추가`
+  - 기존 문서 보완: `~에 ~ 추가`, `~ 보완`
+- 단위: 커밋 하나에 문서 하나를 원칙으로 함
+  - 여러 분류를 한 번에 바꾸면 `(network, web)`처럼 쉼표로 나열
+- 호환성을 깨는 변경(URL 구조 변경 등)은 type 뒤에 `!`를 붙임 (예: `refactor(config)!: ...`)
+- 예시
+  ```
+  feat(network): TCP 3-way handshake 문서 추가
+  feat(web): TLS 핸드셰이크에 TLS 1.3 SVG 도식 추가
+  fix(spring): WebServerFactoryCustomizer 오타 정정
+  refactor(os): 프로세스 문서를 os/process로 분리
+  feat(ui): 전체 문서 페이지에 태그 필터 추가
+  fix(ui): 홈 화면 404 오류 수정
+  docs: CLAUDE.md에 커밋 규칙 추가
+  chore(deps): astro 7.5로 업그레이드
+  build: Vercel 배포 설정 변경
+  ```
