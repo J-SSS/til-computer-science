@@ -3,6 +3,7 @@ title: JWT 토큰 기반 로그인
 description: 서버가 서명한 토큰으로 사용자를 인증하는 방식의 구조, 로그인 흐름, Access/Refresh Token 운용 방법
 tags: [JWT, 인증, 로그인, 토큰, Access Token, Refresh Token, Spring Security]
 created: 2026-11-30
+lastUpdated: 2026-11-30
 related: [web/tls-handshake]
 ---
 
@@ -34,7 +35,16 @@ import JwtStructure from '../../../components/diagrams/JwtStructure.astro';
 <JwtStructure />
 
 - **Header**: 서명 알고리즘(`alg`)과 토큰 타입(`typ`)
-- **Payload**: 토큰에 담을 정보(클레임). 자주 쓰는 표준 클레임은 아래와 같다.
+- **Payload**: 토큰에 담을 정보. Payload의 키-값 한 쌍을 **클레임(Claim)**이라고 한다. "이 토큰의 주인은 42번 사용자다", "30분 뒤 만료된다"처럼 토큰이 주장(claim)하는 내용이라는 뜻이다.
+
+  ```json
+  { "sub": "42", "role": "USER", "iat": 1764460800, "exp": 1764462600 }
+  ```
+
+  - **등록된 클레임**: `exp`, `iss`처럼 표준(RFC 7519)에 정해진 이름. 토큰 크기를 줄이려고 세 글자로 줄여 쓴다.
+  - **직접 정의한 클레임**: `role`처럼 서비스가 필요에 따라 추가한 이름
+
+  자주 쓰는 등록된 클레임은 아래와 같다.
 
   | 클레임 | 의미 |
   |---|---|
@@ -114,12 +124,69 @@ sequenceDiagram
 
 흔히 쓰는 조합은 **Access Token은 메모리, Refresh Token은 `HttpOnly; Secure; SameSite=Strict` 쿠키**에 두는 방식이다. 새로고침하면 Refresh Token 쿠키로 Access Token을 다시 받는다.
 
+### 토큰 탈취 대응
+
+JWT는 Bearer 토큰이라 서버는 "누가 보냈는지"가 아니라 "유효한 토큰인지"만 확인한다. Access Token과 Refresh Token을 함께 탈취당하면 공격자가 재발급까지 받으며 로그인 상태를 유지할 수 있다. 세션 쿠키를 탈취당해도 마찬가지다. 그래서 탈취를 완전히 막기보다 **탈취를 어렵게 하고, 피해 기간을 줄이고, 탈취를 감지**하는 방향으로 대응한다.
+
+| 목적 | 방법 | 효과 |
+|---|---|---|
+| 탈취를 어렵게 | Access Token은 메모리, Refresh Token은 `HttpOnly` 쿠키에 나눠 저장 | XSS가 발생해도 Refresh Token을 외부로 빼낼 수 없음 |
+| 노출 범위 축소 | Refresh Token 쿠키에 `Path=/token/refresh` 지정 | 재발급 요청에만 전송됨 |
+| 탈취 감지 | Refresh Token Rotation + 재사용 탐지 | 폐기된 토큰이 다시 오면 탈취로 보고 전체 무효화 |
+| 피해 기간 상한 | Refresh Token 절대 만료 (예: 최초 로그인 후 14일) | 재발급을 반복해도 결국 다시 로그인해야 함 |
+| 사후 차단 | 비밀번호 변경·전체 로그아웃 시 저장소의 Refresh Token 일괄 삭제 | 사용자가 알아챈 시점에 즉시 차단 |
+| 민감 작업 보호 | 결제·비밀번호 변경 시 비밀번호나 OTP 재확인 | 토큰만으로는 중요한 작업 불가 |
+
+Rotation을 적용하면 Refresh Token은 한 번 쓰면 폐기되므로, 공격자와 정상 사용자 중 한쪽은 반드시 이미 폐기된 토큰을 쓰게 된다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 공격자
+    participant U as 정상 사용자
+    participant S as 서버
+    Note over A,U: 둘 다 RT1을 가지고 있음
+    A->>S: POST /token/refresh (RT1)
+    S-->>A: 새 Access Token + RT2 (RT1 폐기)
+    U->>S: POST /token/refresh (RT1)
+    S->>S: 폐기된 RT1 재사용 → 탈취로 판단
+    S->>S: RT1에서 이어진 토큰(RT2 …) 전부 무효화
+    S-->>U: 401, 다시 로그인 요청
+    A->>S: POST /token/refresh (RT2)
+    S-->>A: 401 (무효화됨)
+```
+
+<Aside type="note" title="재사용 탐지의 한계">
+정상 사용자가 다시 접속하기 전까지는 공격자가 계속 재발급받을 수 있다. 여기에 Access Token 수명만큼의 시간이 더해진다. 그래서 절대 만료를 함께 두어 피해 기간에 상한을 만든다. 재발급할 때 IP 대역이나 User-Agent가 갑자기 바뀌면 다시 로그인하게 하는 방법도 있지만, 오탐이 있어 보조 수단으로만 쓴다.
+</Aside>
+
+토큰을 훔쳐도 쓸 수 없게 하려면 토큰을 특정 클라이언트의 키에 묶는 방식(DPoP, mTLS 바인딩)을 쓴다. 구현 비용이 커서 금융처럼 보안 요구가 높은 곳에서 주로 쓴다.
+
 ### 서버가 검증해야 할 것
 
 1. **서명**: 서버의 키로 다시 서명해 토큰의 서명과 같은지 확인
 2. **알고리즘 고정**: 서버가 정한 알고리즘만 허용. Header의 `alg`를 그대로 믿으면 `"alg": "none"`으로 서명을 우회하는 공격에 당한다.
 3. **만료 시각** (`exp`): 서버 간 시간 차이를 고려해 약간의 허용 오차를 둔다.
 4. **발급자·대상** (`iss`, `aud`): 다른 서비스가 발급한 토큰이 아닌지 확인
+
+이 검증은 **요청마다** 수행한다. 예시의 `JwtAuthenticationFilter`가 `OncePerRequestFilter`를 상속하는 것도 요청 하나에 한 번씩 검증하기 위해서다. 서명 검증은 서버가 `Header.Payload`의 서명을 직접 다시 계산해 토큰의 Signature와 비교하는 방식이다.
+
+| 방식 | 요청마다 하는 일 | 비용 (대략) |
+|---|---|---|
+| JWT (HS256) | HMAC-SHA256 계산 1회 | 수 µs |
+| JWT (RS256) | 공개 키로 서명 검증 (RSA는 서명보다 검증이 훨씬 빠름) | 수십 µs |
+| 세션 | Redis·DB에서 세션 조회 (네트워크 왕복) | 수백 µs ~ 수 ms |
+
+DB나 네트워크 없이 CPU 계산만으로 끝나기 때문에 매 요청 검증해도 부담이 적다. Stateless의 실제 의미가 이것이다.
+
+MSA에서는 어디서 검증할지가 설계 포인트가 된다.
+
+| 방식 | 장점 | 단점 |
+|---|---|---|
+| 게이트웨이에서만 검증하고 사용자 정보를 헤더로 전달 | 서비스 구현이 단순함 | 내부망이 뚫리면 위조된 헤더를 막지 못함 |
+| 각 서비스도 직접 검증 | 서비스마다 독립적으로 안전함 | 서비스마다 검증 설정 필요 |
+
+각 서비스가 직접 검증할 때는 RS256 같은 비대칭키 방식이 유리하다. 서비스는 공개 키만 있으면 되고, 공개 키는 인증 서버의 JWKS(JSON Web Key Set) 주소에서 받아 캐시하므로 요청마다 인증 서버를 호출하지 않는다.
 
 ## 예시
 
