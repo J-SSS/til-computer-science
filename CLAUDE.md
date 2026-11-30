@@ -27,7 +27,7 @@
 - `src/content/docs/`: 문서. 폴더가 LNB 분류
   - `index.mdx`: 홈 (splash 템플릿)
   - `about.md`: 소개
-  - `<분류>/index.md`: 분류 개요 (`sidebar.label: Overview`, `order: 0`)
+  - `<분류>/index.md`: 분류 Overview (`sidebar.label: Overview`, `order: 0`). 분류 설명 + `## 주제` 체크리스트
 - `src/data/categories.mjs`: 분류 정의. LNB(`toSidebar()`), 홈 카드, 전체 문서 페이지가 함께 사용
 - `src/components/Header.astro`: GNB (Starlight Header를 대체). 메뉴는 `gnb` 배열에서 수정
 - `src/components/Sidebar.astro`: LNB (Starlight Sidebar를 감싸서 분류별 아이콘 추가)
@@ -42,7 +42,9 @@
 - 분류명(LNB, 홈 카드, 분류 개요 제목)은 영문으로 표기
 - `network` Network, `os` Operating System, `data-structure` Data Structure, `algorithm` Algorithm
 - `database` Database, `web` Web, `java` Java (하위 그룹 `java/spring` Spring)
-- 분류 개요 페이지의 LNB 이름은 `Overview`
+- 분류 Overview 페이지의 LNB 이름은 `Overview`
+  - Overview는 문서 수 칩·홈 카드·전체 문서 목록에서 제외 (`categories.mjs`의 `isMetaDoc`)
+  - `## 주제` 제목 옆 진행 상황(완료 / 전체)은 `src/plugins/remark-topic-progress.mjs`가 자동으로 붙임
 
 ## 문서 작성 규칙
 - 위치: `src/content/docs/<분류>/<slug>.md(x)`
@@ -53,6 +55,7 @@
   - `tags`: 키워드 배열 (한국어 검색 보완용으로 조사 없는 핵심어 사용)
 - 구성은 `template/default.md`를 따름: 요약 → 동작 원리 → 예시 → 정리/실무 포인트
 - 한 문서에는 한 개념만 다룸
+- 문서를 작성하면 해당 분류 `index.md`의 `## 주제` 항목을 `- [x] [제목](/경로/)`로 바꿈. 목록에 없던 주제면 추가한 뒤 체크
 - 문체: `~이다`, `~한다` 체로 통일
 - 주의·팁은 Starlight `Aside` 컴포넌트 사용 (`.mdx`)
 - 새 분류 추가
