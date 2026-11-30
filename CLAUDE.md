@@ -30,13 +30,15 @@
   - `<분류>/index.md`: 분류 Overview (`sidebar.label: Overview`, `order: 0`). 분류 설명 + `## 주제` 체크리스트
 - `src/data/categories.mjs`: 분류 정의. LNB(`toSidebar()`), 홈 카드, 전체 문서 페이지가 함께 사용
 - `src/components/Header.astro`: GNB (Starlight Header를 대체). 메뉴는 `gnb` 배열에서 수정
-- `src/components/PageTitle.astro`: 문서 제목 + 등록일·수정일 (하단 기본 표시는 `Empty.astro`로 숨김)
+- `src/components/PageTitle.astro`: 문서 제목 + 등록일·수정일 + 연관 문서 칩 (하단 기본 표시는 `Empty.astro`로 숨김)
+- `src/components/MindMap.astro`: 홈 지식 지도 (d3-force 마인드맵. 분류 → 문서·예정 주제, 연관 관계 점선. 노드 크기는 하위 노드 수·연관 문서 수 점수를 같은 종류끼리 비교해 0.8~1.5배)
+- `src/data/graph.ts`: 마인드맵 그래프 데이터와 연관 문서(역방향 포함) 계산
 - `src/components/Sidebar.astro`: LNB (Starlight Sidebar를 감싸서 분류별 아이콘 추가)
 - `src/components/CategoryCards.astro`: 홈 분류 카드 (문서 수 표시, LNB와 같은 아이콘)
 - `src/components/diagrams/`: 테마 대응 SVG 도식 컴포넌트
 - `src/pages/wiki.astro`: 전체 문서 목록 (`/wiki/`). GNB에는 없고 홈의 "전체 문서 보기" 버튼으로 진입
 - `src/styles/custom.css`: 폰트, 포인트 색상, 본문 너비(`--sl-content-width: 56rem`), 도식 프레임
-- `src/content.config.ts`: frontmatter 스키마 (`tags`, `created` 확장)
+- `src/content.config.ts`: frontmatter 스키마 (`tags`, `created`, `related` 확장)
 - `template/default.md`: 새 문서 템플릿
 
 ## 현재 분류
@@ -55,6 +57,10 @@
   - `description`: 한 문장 요약 (검색 결과와 전체 문서 목록에 표시)
   - `tags`: 키워드 배열 (한국어 검색 보완용으로 조사 없는 핵심어 사용)
   - `created`: 처음 작성한 날짜 (`YYYY-MM-DD`)
+- `related`: 연관 문서 id 배열 (예: `[web/tls-handshake]`). 선택 항목이지만 관련 문서가 있으면 반드시 적음
+  - 한쪽 문서에만 적으면 됨. 역방향(이 문서를 참조하는 문서)은 자동으로 표시
+  - 없는 문서 id를 적으면 빌드가 실패하므로, 아직 없는 주제는 적지 않음
+  - 제목 아래 연관 문서 칩과 홈 마인드맵의 연관 관계 선에 사용
 - 기존 문서의 내용을 수정하면 frontmatter에 `lastUpdated: YYYY-MM-DD`를 추가하거나 오늘 날짜로 갱신
   - 제목 아래 등록일·수정일 표시는 `src/components/PageTitle.astro`가 담당 (frontmatter 우선, 없으면 Git 기록)
   - Vercel은 Git 이력을 일부만 받아올 수 있으므로 날짜는 frontmatter에 직접 적는 것을 원칙으로 함
