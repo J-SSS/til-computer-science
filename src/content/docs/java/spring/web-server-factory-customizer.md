@@ -2,6 +2,8 @@
 title: WebServerFactoryCustomizer
 description: Spring Boot 내장 웹 서버(Tomcat 등)의 설정을 자바 코드로 바꾸는 인터페이스
 tags: [Spring Boot, Tomcat, 내장 서버]
+created: 2025-09-25
+lastUpdated: 2026-11-30
 ---
 ### 요약
 - Spring Boot에서 제공하는 인터페이스로, 내장 웹 서버(Tomcat)의 속성을 커스터마이즈 할 수 있도록 함

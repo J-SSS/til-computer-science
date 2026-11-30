@@ -36,6 +36,8 @@ export default defineConfig({
 			components: {
 				Header: './src/components/Header.astro',
 				Sidebar: './src/components/Sidebar.astro',
+				PageTitle: './src/components/PageTitle.astro',
+				LastUpdated: './src/components/Empty.astro',
 			},
 			// LNB: 주제별 분류. 폴더에 문서를 추가하면 자동으로 목록에 나타난다.
 			sidebar: toSidebar(),

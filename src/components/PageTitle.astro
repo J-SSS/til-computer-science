@@ -1,0 +1,73 @@
+---
+/**
+ * 문서 제목 + 등록일·수정일.
+ * 날짜 우선순위: frontmatter(`created`, `lastUpdated`) → Git 기록.
+ * Vercel은 얕은 clone으로 Git 이력이 잘릴 수 있으므로 문서에는 frontmatter 날짜를 적는 것을 기본으로 한다.
+ * 분류 Overview, 홈, About 같은 안내 페이지에는 날짜를 표시하지 않는다.
+ */
+import { execFileSync } from 'node:child_process';
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { isMetaDoc } from '../data/categories.mjs';
+
+const { entry, lastUpdated } = Astro.locals.starlightRoute;
+const isArticle = entry.id.includes('/') && !isMetaDoc(entry.id);
+
+/** 파일이 처음 커밋된 날짜 (이름 변경 이력 포함). 커밋 전이면 undefined */
+function gitCreated(filePath?: string): Date | undefined {
+	if (!filePath) return undefined;
+	try {
+		const out = execFileSync('git', ['log', '--follow', '--diff-filter=A', '--format=%aI', '--', filePath], {
+			encoding: 'utf8',
+		}).trim();
+		const first = out.split('\n').pop();
+		return first ? new Date(first) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+const created: Date | undefined = isArticle ? (entry.data.created ?? gitCreated(entry.filePath) ?? new Date()) : undefined;
+// 수정 이력이 없으면 등록일을 최종 수정일로 표시한다.
+const updated: Date | undefined = isArticle ? (lastUpdated ?? created) : undefined;
+
+const fmt = (d: Date) =>
+	new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' })
+		.format(d)
+		.replace(/\.\s?/g, '.')
+		.replace(/\.$/, '');
+---
+
+<Default />
+{
+	created && (
+		<p class="doc-dates">
+			<span>
+				등록 <time datetime={created.toISOString()}>{fmt(created)}</time>
+			</span>
+			{updated && (
+				<span>
+					수정 <time datetime={updated.toISOString()}>{fmt(updated)}</time>
+				</span>
+			)}
+		</p>
+	)
+}
+
+<style>
+	.doc-dates {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin-top: 0.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.doc-dates span + span::before {
+		content: '·';
+		margin-inline-end: 1rem;
+	}
+	.doc-dates time {
+		font-variant-numeric: tabular-nums;
+		color: var(--sl-color-gray-2);
+	}
+</style>
