@@ -39,12 +39,14 @@
 - `src/pages/wiki.astro`: 전체 문서 목록 (`/wiki/`). GNB에는 없고 홈의 "전체 문서 보기" 버튼으로 진입
 - `src/styles/custom.css`: 폰트, 포인트 색상, 본문 너비(`--sl-content-width: 56rem`), 도식 프레임
 - `src/content.config.ts`: frontmatter 스키마 (`tags`, `created`, `related` 확장)
-- `template/default.md`: 새 문서 템플릿
+- `template/default.md`: 새 문서 템플릿 (개념 문서)
+- `template/troubleshooting.md`: 트러블슈팅 사례 템플릿
 
 ## 현재 분류
 - 분류명(LNB, 홈 카드, 분류 개요 제목)은 영문으로 표기
 - `network` Network, `os` Operating System, `data-structure` Data Structure, `algorithm` Algorithm
 - `database` Database, `web` Web, `java` Java (하위 그룹 `java/spring` Spring)
+- `troubleshooting` Troubleshooting: 주제가 아닌 사례(경험) 분류. 아래 "트러블슈팅 문서 규칙" 참고
 - 분류 Overview 페이지의 LNB 이름은 `Overview`
   - Overview는 문서 수 칩·홈 카드·전체 문서 목록에서 제외 (`categories.mjs`의 `isMetaDoc`)
   - `## 주제` 제목 옆 진행 상황(완료 / 전체)은 `src/plugins/remark-topic-progress.mjs`가 자동으로 붙임
@@ -73,6 +75,18 @@
   - `src/data/categories.mjs`에 항목 추가 (`glyph`에 아이콘 SVG 포함)
     - 아이콘: 24x24 viewBox, 선(stroke) 방식, 색 지정 없음. 분류의 의미가 바로 떠오르는 단순한 모양
   - `src/content/docs/<분류>/index.md` 생성
+
+## 트러블슈팅 문서 규칙
+- 위치: `src/content/docs/troubleshooting/<slug>.md(x)`. 하위 폴더를 만들지 않음 (기술 구분은 `tags`로)
+- 구성은 `template/troubleshooting.md`를 따름: 요약(현상·원인·해결) → 문제 상황 → 원인 분석 → 해결 → 배운 점/재발 방지
+- 원인 분석에는 세운 가설과 확인 과정을 순서대로 남김 (해결책만 적지 않음)
+- 관련 개념 문서는 `related`로 연결 (마인드맵에서 분류 간 연결선으로 표시)
+- 공개 사이트이므로 회사 정보는 일반화
+  - 사내 서비스명, 도메인, IP, 코드 원문, 고객·사용자 정보, 내부 인원 이름을 적지 않음
+  - 예: "A 서비스의 주문 API", 코드는 재현에 필요한 부분만 새로 작성
+  - 작성 전에 민감 정보가 포함됐는지 확인하고, 애매하면 사용자에게 물어봄
+- Overview(`troubleshooting/index.md`)는 `## 주제` 체크리스트 대신 `## 사례` 목록(`- [제목](/troubleshooting/<slug>/)`)을 사용
+  - 체크리스트가 아니므로 진행 상황 칩과 마인드맵 예정 노드가 생기지 않음
 
 ## 도식 작성 규칙
 - 단순한 흐름은 Mermaid 코드 블록
@@ -115,7 +129,7 @@
   - `build`: 빌드·배포 설정 (`astro.config.mjs`, Vercel 설정)
 - scope: 바꾼 파일의 경로로 정함
   - `src/content/docs/<폴더>/` 안의 문서 → 폴더 이름 (하위 폴더면 마지막 이름)
-    - `network`, `os`, `data-structure`, `algorithm`, `database`, `web`, `java`, `spring`
+    - `network`, `os`, `data-structure`, `algorithm`, `database`, `web`, `java`, `spring`, `troubleshooting`
   - 화면·컴포넌트·스타일 (`src/components/`, `src/styles/`, `src/pages/`) → `ui`
   - 설정 파일 (`astro.config.mjs`, `content.config.ts`, `categories.mjs`) → `config`
   - 패키지 (`package.json`, `package-lock.json`) → `deps`
