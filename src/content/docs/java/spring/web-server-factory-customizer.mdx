@@ -1,0 +1,147 @@
+---
+title: WebServerFactoryCustomizer
+description: Spring Boot 내장 웹 서버(Tomcat 등)의 설정을 자바 코드로 바꾸는 인터페이스
+tags: [Spring Boot, Tomcat, 내장 서버, WebServerFactory, Customizer]
+created: 2025-09-25
+lastUpdated: 2026-11-30
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 요약
+
+- Spring Boot가 내장 웹 서버를 만들기 전에, 서버 설정 객체(`WebServerFactory`)를 받아 자바 코드로 수정할 수 있게 해 주는 인터페이스다.
+- 포트, 컨텍스트 경로 같은 일반 설정은 `application.yml`의 `server.*` 속성으로 충분하다. 속성으로 지원하지 않는 설정(커넥터 추가 등)이나 코드로 값을 계산해야 할 때 쓴다.
+- 제네릭 타입으로 어떤 서버 설정 객체를 받을지 정하며, 타입에 따라 쓸 수 있는 메서드가 다르다.
+
+## 동작 원리
+
+### 인터페이스
+
+```java
+package org.springframework.boot.web.server;
+
+@FunctionalInterface
+public interface WebServerFactoryCustomizer<T extends WebServerFactory> {
+    void customize(T factory);
+}
+```
+
+메서드가 하나뿐인 함수형 인터페이스라 클래스로 구현해도 되고, `@Bean` 메서드에서 람다로 반환해도 된다.
+
+### 제네릭 타입과 사용할 수 있는 메서드
+
+`T`에 지정한 타입이 구체적일수록 더 많은 설정을 바꿀 수 있지만, 특정 서버에 묶인다. (Spring Boot 3.x 서블릿 기준)
+
+| 타입 | 범위 | 주요 메서드 |
+|---|---|---|
+| `ConfigurableWebServerFactory` | 모든 웹 서버 (서블릿, 리액티브) | `setPort`, `setAddress`, `setSsl`, `setCompression`, `setErrorPages` |
+| `ConfigurableServletWebServerFactory` | 서블릿 서버 (Tomcat, Jetty, Undertow) | 위 메서드 + `setContextPath`, `setSession`, `setDisplayName` |
+| `TomcatServletWebServerFactory` | Tomcat만 | 위 메서드 + `addAdditionalTomcatConnectors`, `addConnectorCustomizers`, `addContextCustomizers` |
+
+<Aside type="caution" title="컨텍스트 경로는 서블릿 타입에서만 바꿀 수 있다">
+`setContextPath()`는 `ConfigurableServletWebServerFactory`의 메서드다. 리액티브 서버에는 컨텍스트 경로 개념이 없어서 `ConfigurableWebServerFactory`에는 이 메서드가 없다. `WebServerFactoryCustomizer<ConfigurableWebServerFactory>`로 선언하고 `setContextPath()`를 호출하면 컴파일 오류가 난다.
+</Aside>
+
+### 적용 시점과 순서
+
+```mermaid
+flowchart TD
+    A[애플리케이션 시작] --> B[WebServerFactory 빈 생성<br/>예: TomcatServletWebServerFactory]
+    B --> C[WebServerFactoryCustomizerBeanPostProcessor가<br/>Customizer 빈을 모두 찾아 순서대로 정렬]
+    C --> D[Spring Boot 내부 Customizer<br/>application.yml의 server.* 속성 적용]
+    D --> E[직접 만든 Customizer<br/>customize 호출]
+    E --> F[웹 서버 생성 후 시작]
+```
+
+- `WebServerFactoryCustomizerBeanPostProcessor`가 서버 설정 객체 빈이 초기화될 때 모든 Customizer 빈의 `customize()`를 호출한다.
+- 제네릭 타입이 맞는 Customizer만 호출한다. `WebServerFactoryCustomizer<TomcatServletWebServerFactory>`는 서버를 Jetty로 바꾸면 오류 없이 무시된다.
+- `server.*` 속성도 내부 Customizer(`ServletWebServerFactoryCustomizer` 등, 순서 0)가 적용한다. 직접 만든 Customizer에 `@Order`를 지정하지 않으면 가장 낮은 우선순위로 나중에 실행되므로, **같은 항목은 직접 만든 Customizer의 값이 최종 적용**된다.
+
+## 예시
+
+### 포트와 컨텍스트 경로 변경
+
+`application.yml`의 `server.port`, `server.servlet.context-path`와 같은 설정을 코드로 바꾼다. 컨텍스트 경로를 바꾸므로 서블릿 타입을 받는다.
+
+```java title="ServerCustomizer.java"
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ServerCustomizer implements WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> {
+
+    @Override
+    public void customize(ConfigurableServletWebServerFactory factory) {
+        factory.setPort(8082);           // server.port
+        factory.setContextPath("/api");  // server.servlet.context-path
+    }
+}
+```
+
+### 추가 포트 열기 (속성으로 불가능한 설정)
+
+Tomcat이 두 개의 포트를 함께 받게 한다. 예를 들어 외부용 8080과 별개로 내부 모니터링용 8081을 연다. `server.*` 속성으로는 포트를 하나만 지정할 수 있으므로 Tomcat 전용 타입을 받아 커넥터를 추가한다.
+
+```java title="TomcatConfig.java"
+import org.apache.catalina.connector.Connector;
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class TomcatConfig {
+
+    @Bean
+    public WebServerFactoryCustomizer<TomcatServletWebServerFactory> additionalPortCustomizer() {
+        return factory -> {
+            Connector connector = new Connector(TomcatServletWebServerFactory.DEFAULT_PROTOCOL);
+            connector.setPort(8081);
+            factory.addAdditionalTomcatConnectors(connector);
+        };
+    }
+}
+```
+
+<Aside type="note" title="Spring Boot 4.0">
+Spring Boot 4.0에서 모듈이 세분화되면서 내장 서버 관련 클래스 일부의 패키지가 바뀌었다. 위 import는 3.x 기준이므로, 4.x에서는 IDE 자동 완성으로 경로를 확인한다.
+</Aside>
+
+## 정리 / 실무 포인트
+
+- 먼저 `server.*` 속성으로 해결되는지 확인한다. 속성 파일이 더 찾기 쉽고 환경별(프로필별)로 바꾸기도 쉽다.
+- 속성과 Customizer로 같은 항목을 함께 설정하면 Customizer 값이 이긴다. 속성 파일만 보고 설정을 판단하면 헷갈리므로 한 항목은 한 곳에서만 설정한다.
+- 제네릭 타입은 필요한 메서드가 있는 가장 넓은 타입으로 고른다. 서버 종류에 묶이지 않아 Tomcat에서 다른 서버로 바꿔도 그대로 동작한다.
+- Tomcat 전용 타입을 쓴 Customizer는 서버를 바꾸면 오류 없이 무시되므로, 서버를 교체할 때 이런 Customizer가 있는지 확인한다.
+
+## 핵심 질문
+
+답을 먼저 말해 본 뒤 펼쳐서 확인한다.
+
+<details>
+<summary>Spring Boot에서 내장 서버 설정을 바꾸는 방법에는 무엇이 있나요?</summary>
+
+`application.yml`의 `server.*` 속성으로 바꾸는 방법과, `WebServerFactoryCustomizer` 빈을 등록해 자바 코드로 바꾸는 방법이 있다. 일반적인 설정(포트, 컨텍스트 경로, 타임아웃 등)은 속성 파일로 충분하다. 속성으로 지원하지 않는 설정(커넥터 추가 등)이나 조건에 따라 값을 계산해야 할 때 Customizer를 쓴다.
+</details>
+
+<details>
+<summary>속성 파일 설정과 Customizer 설정이 겹치면 어느 쪽이 적용되나요?</summary>
+
+`server.*` 속성도 Spring Boot 내부의 Customizer(`ServletWebServerFactoryCustomizer` 등)가 적용한다. 직접 만든 Customizer에 순서(`@Order`)를 따로 지정하지 않으면 내부 Customizer보다 나중에 실행되므로, 직접 만든 Customizer의 값이 최종 적용된다.
+</details>
+
+<details>
+<summary>제네릭 타입을 무엇으로 지정하느냐에 따라 무엇이 달라지나요?</summary>
+
+쓸 수 있는 메서드와 적용 대상 서버가 달라진다. `ConfigurableWebServerFactory`는 모든 서버에 적용되지만 포트·SSL 같은 공통 설정만 바꿀 수 있고, `TomcatServletWebServerFactory`는 커넥터 추가 같은 Tomcat 전용 설정까지 가능하지만 Tomcat을 쓸 때만 호출된다.
+
+**꼬리 질문** · Tomcat 전용 Customizer가 있는 상태에서 Jetty로 바꾸면? → 타입이 맞지 않아 호출되지 않고, 오류 없이 무시된다.
+</details>
+
+<details>
+<summary>외부 WAS에 배포하는 방식과 비교해 내장 서버의 장점은 무엇인가요?</summary>
+
+애플리케이션과 서버가 하나의 실행 가능한 jar에 들어 있어 `java -jar`로 바로 실행할 수 있다. 서버 버전과 설정을 코드와 함께 관리하므로 환경마다 WAS를 따로 설치·설정할 필요가 없고, 컨테이너 이미지로 만들기도 쉽다.
+</details>
