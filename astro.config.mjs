@@ -17,7 +17,7 @@ export default defineConfig({
 		// Mermaid는 Starlight보다 먼저 등록해야 코드 블록을 가로챌 수 있다.
 		mermaid({ autoTheme: true }),
 		starlight({
-			title: 'CS Wiki',
+			title: 'TIL Wiki',
 			description: '공부한 컴퓨터과학 지식을 모아 정리하는 위키',
 			logo: { src: './src/assets/logo.svg', alt: '' },
 			favicon: '/favicon.svg',
