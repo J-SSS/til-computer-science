@@ -5,7 +5,7 @@
  * 아이콘 모양은 src/data/categories.mjs 의 glyph에서 관리한다.
  */
 import Default from '@astrojs/starlight/components/Sidebar.astro';
-import { categories, toSvg } from '../data/categories.mjs';
+import { categories, toSvg, isMetaHref } from '../data/categories.mjs';
 
 const toDataUri = (glyph: string) => `url("data:image/svg+xml,${encodeURIComponent(toSvg(glyph))}")`;
 
@@ -20,14 +20,11 @@ const rules = [
 	)
 	.join('\n');
 
-// 각 분류 그룹에 하위 문서 수 배지를 붙인다 (분류 개요 페이지는 제외).
+// 각 분류 그룹에 하위 문서 수 배지를 붙인다 (분류 Overview 페이지는 제외).
 type Entry = { type: 'link'; href: string } | { type: 'group'; entries: Entry[]; badge?: unknown };
-const overviewHrefs = new Set(
-	[...categories, ...categories.flatMap((c) => c.subgroups ?? [])].map((c) => `/${c.dir}/`),
-);
 const countDocs = (entries: Entry[]): number =>
 	entries.reduce(
-		(n, e) => n + (e.type === 'group' ? countDocs(e.entries) : overviewHrefs.has(e.href) ? 0 : 1),
+		(n, e) => n + (e.type === 'group' ? countDocs(e.entries) : isMetaHref(e.href) ? 0 : 1),
 		0,
 	);
 const addCounts = (entries: Entry[]) => {

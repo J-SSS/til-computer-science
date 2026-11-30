@@ -1,11 +1,10 @@
 ---
 /** 분류별 카드 그리드: 각 분류의 문서 수를 함께 보여준다. */
 import { getCollection } from 'astro:content';
-import { categories, toSvg } from '../data/categories.mjs';
+import { categories, toSvg, isMetaDoc } from '../data/categories.mjs';
 
 const docs = await getCollection('docs');
-const countOf = (dir: string) =>
-	docs.filter((d) => d.id.startsWith(`${dir}/`) && !d.id.endsWith('index') && d.id !== dir).length;
+const countOf = (dir: string) => docs.filter((d) => d.id.startsWith(`${dir}/`) && !isMetaDoc(d.id)).length;
 ---
 
 <div class="category-grid not-content">

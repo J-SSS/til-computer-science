@@ -2,15 +2,14 @@
 /** 전체 문서 목록: 분류별로 모든 문서를 한눈에 보여준다. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import { categories } from '../data/categories.mjs';
+import { categories, isMetaDoc } from '../data/categories.mjs';
 
 const docs = await getCollection('docs');
-const isOverview = (id: string) => id.endsWith('/index') || categories.some((c) => c.dir === id);
 
 const groups = categories.map((c) => ({
 	...c,
 	docs: docs
-		.filter((d) => d.id.startsWith(`${c.dir}/`) && !isOverview(d.id))
+		.filter((d) => d.id.startsWith(`${c.dir}/`) && !isMetaDoc(d.id))
 		.sort((a, b) => a.data.title.localeCompare(b.data.title, 'ko')),
 }));
 const total = groups.reduce((n, g) => n + g.docs.length, 0);

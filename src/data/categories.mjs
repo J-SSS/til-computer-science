@@ -68,6 +68,20 @@ export const categories = [
 	},
 ];
 
+/** 분류 안내 페이지(Overview)의 파일 이름. 문서 수 집계와 전체 문서 목록에서 제외한다. */
+export const META_PAGES = ['index'];
+
+/** 콘텐츠 id(예: 'web', 'web/tls-handshake')가 분류 안내 페이지인지 판별 */
+export function isMetaDoc(id) {
+	const dirs = categories.flatMap((c) => [c.dir, ...(c.subgroups ?? []).map((s) => s.dir)]);
+	return dirs.includes(id) || META_PAGES.includes(id.split('/').pop());
+}
+
+/** LNB 링크(예: '/web/')가 분류 안내 페이지인지 판별 */
+export function isMetaHref(href) {
+	return isMetaDoc(href.replace(/^\/|\/$/g, ''));
+}
+
 /** glyph를 완성된 SVG 문자열로 감싼다 */
 export function toSvg(glyph) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`;

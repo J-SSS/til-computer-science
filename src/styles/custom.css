@@ -63,3 +63,16 @@
 	font-size: var(--sl-text-sm);
 	color: var(--sl-color-gray-3);
 }
+
+/* 분류 Overview의 주제 진행 상황 칩 (remark-topic-progress) */
+.topic-progress {
+	display: inline-block;
+	margin-inline-start: 0.5rem;
+	padding: 0.1rem 0.6rem;
+	border-radius: 999px;
+	vertical-align: middle;
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-accent-high);
+	background-color: var(--sl-color-accent-low);
+}

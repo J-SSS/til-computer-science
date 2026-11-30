@@ -8,4 +8,15 @@ sidebar:
 
 **주요 내용** · OSI 7계층, TCP/IP, HTTP, DNS 등 통신의 원리
 
-왼쪽 메뉴에서 문서를 선택하거나, 상단 검색창(<kbd>Ctrl</kbd> + <kbd>K</kbd>)으로 찾을 수 있습니다.
+## 주제
+
+- [ ] OSI 7계층과 TCP/IP 4계층
+- [ ] TCP와 UDP 비교
+- [ ] TCP 3-way / 4-way handshake
+- [ ] TCP 흐름 제어와 혼잡 제어
+- [ ] IP 주소와 서브넷 마스크
+- [ ] NAT
+- [ ] DNS 동작 과정
+- [ ] DNS 레코드 종류 (A, CNAME, MX)
+- [ ] HTTP/1.1, HTTP/2, HTTP/3 비교
+- [ ] 로드 밸런서 (L4 / L7)

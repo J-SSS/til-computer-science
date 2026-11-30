@@ -5,11 +5,12 @@ import mermaid from 'astro-mermaid';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { toSidebar } from './src/data/categories.mjs';
+import remarkTopicProgress from './src/plugins/remark-topic-progress.mjs';
 
 export default defineConfig({
 	site: 'https://til-computer-science.vercel.app',
 	markdown: {
-		remarkPlugins: [remarkMath],
+		remarkPlugins: [remarkMath, remarkTopicProgress],
 		rehypePlugins: [rehypeKatex],
 	},
 	integrations: [

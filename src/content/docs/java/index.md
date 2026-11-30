@@ -8,4 +8,25 @@ sidebar:
 
 **주요 내용** · JVM, 언어 특성, Spring 프레임워크
 
-왼쪽 메뉴에서 문서를 선택하거나, 상단 검색창(<kbd>Ctrl</kbd> + <kbd>K</kbd>)으로 찾을 수 있습니다.
+## 주제
+
+### Java
+
+- [ ] JVM 구조와 메모리 영역
+- [ ] 가비지 컬렉션 (GC)
+- [ ] String 불변성과 String Pool
+- [ ] equals와 hashCode
+- [ ] HashMap 내부 구조
+- [ ] 제네릭
+- [ ] 동시성 (synchronized, volatile, Atomic)
+- [ ] 람다와 Stream
+
+### Spring
+
+- [ ] IoC와 DI
+- [ ] Bean 생명주기와 스코프
+- [ ] AOP
+- [ ] @Transactional 동작 원리
+- [ ] Spring MVC 요청 처리 흐름
+- [ ] JPA 영속성 컨텍스트
+- [x] [WebServerFactoryCustomizer](/java/spring/web-server-factory-customizer/)
