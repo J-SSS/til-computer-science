@@ -19,4 +19,4 @@ sidebar:
 - [ ] DNS 동작 과정
 - [ ] DNS 레코드 종류 (A, CNAME, MX)
 - [ ] HTTP/1.1, HTTP/2, HTTP/3 비교
-- [ ] 로드 밸런서 (L4 / L7)
+- [ ] 로드 밸런서 (L4 / L7, AWS NLB와 ALB 차이)
