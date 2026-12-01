@@ -17,6 +17,8 @@ sidebar:
 - [x] [JWT 토큰 기반 로그인](/web/jwt-authentication/)
 - [ ] 토큰 바인딩 (DPoP, mTLS)
 - [ ] OAuth 2.0
+- [ ] OAuth 2.0과 OIDC 차이
+- [ ] SAML 2.0과 OAuth 2.0 / OIDC 차이
 - [ ] CORS
 - [ ] REST API 설계
 - [ ] 웹 보안 (XSS, CSRF, SQL Injection)
