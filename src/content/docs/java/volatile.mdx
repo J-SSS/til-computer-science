@@ -1,0 +1,225 @@
+---
+title: volatile
+description: 변수를 모든 스레드가 항상 최신 값으로 보게 하고 명령어 재배치를 막는 Java 키워드와 그 한계
+tags: [volatile, 동시성, 가시성, 메모리 모델, JMM, happens-before, 재배치, 멀티스레드]
+created: 2026-12-01
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 요약
+
+- `volatile`은 필드에 붙이는 키워드로, 한 스레드가 쓴 값을 다른 스레드가 **반드시 볼 수 있게(가시성)** 하고, 그 필드를 기준으로 **명령어 재배치를 제한**한다.
+- **원자성은 보장하지 않는다.** `count++`처럼 읽고-계산하고-쓰는 연산은 `volatile`이어도 값이 유실된다.
+- 한 스레드만 쓰고 여러 스레드가 읽는 상태 플래그, 객체 안전 공개(Double-Checked Locking)에 쓴다. 여러 스레드가 함께 값을 바꾸면 `synchronized`나 `Atomic*` 클래스를 쓴다.
+
+## 동작 원리
+
+### 왜 필요한가: 가시성 문제
+
+CPU는 성능을 위해 값을 코어별 캐시와 레지스터에 두고, JIT 컴파일러는 반복문 안에서 바뀌지 않아 보이는 값을 한 번만 읽도록 최적화한다. 그래서 한 스레드가 값을 바꿔도 다른 스레드가 **계속 옛날 값을 볼 수 있다.**
+
+```java title="StopFlag.java"
+public class StopFlag {
+    private static boolean running = true; // volatile 없음
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread worker = new Thread(() -> {
+            long count = 0;
+            while (running) { // JIT가 running을 한 번만 읽도록 최적화할 수 있음
+                count++;
+            }
+            System.out.println("종료: " + count);
+        });
+        worker.start();
+
+        Thread.sleep(1000);
+        running = false; // main 스레드가 바꿔도
+        // worker는 이 변경을 못 보고 영원히 돌 수 있다
+    }
+}
+```
+
+`running`을 `volatile`로 선언하면 반복할 때마다 실제 값을 다시 읽으므로 1초 뒤 정상 종료된다.
+
+<Aside type="note" title="캐시 그림은 비유다">
+"volatile은 CPU 캐시 대신 메인 메모리에서 읽고 쓴다"는 설명이 흔하지만, 이는 이해를 돕는 비유다. Java가 실제로 보장하는 것은 아래의 Java 메모리 모델(JMM) 규칙이며, 하드웨어는 메모리 배리어 같은 방식으로 이 규칙을 지킨다.
+</Aside>
+
+### Java 메모리 모델의 보장: happens-before
+
+JMM(Java Language Specification 17장)은 "어떤 쓰기를 어떤 읽기가 반드시 볼 수 있는가"를 **happens-before** 관계로 정의한다. `volatile`의 규칙은 다음과 같다.
+
+- `volatile` 변수에 쓰기는, 이후 **같은 변수를 읽는 모든 동작보다 먼저 일어난 것(happens-before)**으로 취급한다.
+- 이 관계는 이어진다. 스레드 A가 `volatile` 변수에 쓰기 **전에** 한 모든 쓰기는, 그 `volatile` 변수를 읽은 스레드 B에게도 보인다.
+
+```java
+// 스레드 A
+data = 42;        // 일반 변수
+ready = true;     // volatile 변수
+
+// 스레드 B
+if (ready) {              // volatile 읽기
+    System.out.println(data); // 반드시 42가 보인다
+}
+```
+
+`ready`가 `volatile`이 아니면 B가 `ready == true`를 보고도 `data == 0`을 볼 수 있다. 컴파일러나 CPU가 A의 두 쓰기 순서를 바꿀 수 있기 때문이다.
+
+### 재배치 제한
+
+happens-before 관계가 없는 두 동작은 JVM이 순서를 바꿔도 된다. `volatile`은 다음 재배치를 막는다.
+
+| 구분 | 막는 재배치 |
+|---|---|
+| `volatile` 쓰기 | 앞에 있던 읽기·쓰기가 이 쓰기 **뒤로** 내려가지 못함 |
+| `volatile` 읽기 | 뒤에 있던 읽기·쓰기가 이 읽기 **앞으로** 올라가지 못함 |
+
+위 예시에서 `data = 42`가 `ready = true` 뒤로 내려가지 못하므로, B는 `ready`를 본 순간 `data`도 본다.
+
+### 원자성은 보장하지 않는다
+
+`count++`는 한 줄이지만 실제로는 세 단계다.
+
+```mermaid
+sequenceDiagram
+    participant A as 스레드 A
+    participant M as count (volatile, 값 0)
+    participant B as 스레드 B
+    A->>M: 읽기 (0)
+    B->>M: 읽기 (0)
+    A->>A: 0 + 1 계산
+    B->>B: 0 + 1 계산
+    A->>M: 쓰기 (1)
+    B->>M: 쓰기 (1)
+    Note over A,B: 두 번 증가했지만 결과는 1
+```
+
+`volatile`은 각 읽기·쓰기가 최신 값을 보게 할 뿐, 세 단계 사이에 다른 스레드가 끼어드는 것은 막지 못한다.
+
+### synchronized, Atomic과 비교
+
+| 구분 | `volatile` | `synchronized` | `AtomicInteger` 등 |
+|---|---|---|---|
+| 가시성 | 보장 | 보장 (락 해제 → 획득 시) | 보장 |
+| 원자성 | 단일 읽기·쓰기만 | 블록 전체 | 단일 연산 (`incrementAndGet`, CAS) |
+| 블로킹 | 없음 | 있음 (락 대기) | 없음 (CAS 재시도) |
+| 적합한 경우 | 한 스레드가 쓰고 여럿이 읽는 값 | 여러 변수를 함께 바꾸는 복합 연산 | 단일 카운터, 단일 값 갱신 |
+
+### 64비트 값 (long, double)
+
+JLS는 `volatile`이 아닌 `long`, `double`의 쓰기를 32비트씩 두 번에 나눠 해도 된다고 허용한다. 그래서 다른 스레드가 반쯤 쓰인 값을 볼 수 있다. `volatile`을 붙이면 64비트 읽기·쓰기가 원자적으로 이루어진다. (대부분의 64비트 JVM은 실제로 나누지 않지만, 명세상 보장은 `volatile`에만 있다.)
+
+## 예시
+
+### 상태 플래그
+
+한 스레드가 쓰고 다른 스레드가 읽는 가장 전형적인 용도다.
+
+```java title="Worker.java"
+public class Worker implements Runnable {
+    private volatile boolean stopped = false;
+
+    public void stop() {
+        stopped = true; // 다른 스레드에서 호출
+    }
+
+    @Override
+    public void run() {
+        while (!stopped) {
+            // 작업 처리
+        }
+    }
+}
+```
+
+### Double-Checked Locking 싱글턴
+
+```java title="Singleton.java"
+public class Singleton {
+    private static volatile Singleton instance; // volatile 필수
+
+    private Singleton() {}
+
+    public static Singleton getInstance() {
+        if (instance == null) {                 // 1차 확인 (락 없이)
+            synchronized (Singleton.class) {
+                if (instance == null) {         // 2차 확인 (락 안에서)
+                    instance = new Singleton();
+                }
+            }
+        }
+        return instance;
+    }
+}
+```
+
+`instance = new Singleton()`은 ① 메모리 할당 ② 생성자 실행 ③ 참조를 `instance`에 대입하는 단계로 나뉜다. `volatile`이 없으면 ②와 ③의 순서가 바뀔 수 있어서, 다른 스레드가 1차 확인에서 `null`이 아닌 **생성자가 끝나지 않은 객체**를 받아 쓸 수 있다. `volatile`이면 생성자 실행이 대입보다 먼저 일어난 것으로 보장된다.
+
+<Aside type="tip" title="더 간단한 대안">
+지연 초기화가 꼭 필요하지 않으면 `private static final Singleton INSTANCE = new Singleton();` 또는 내부 정적 클래스(Holder) 방식을 쓴다. 클래스 초기화는 JVM이 스레드 안전하게 처리하므로 `volatile`과 락이 필요 없다.
+</Aside>
+
+### 잘못 쓴 예: 카운터
+
+```java
+private volatile int count = 0;
+
+public void increase() {
+    count++; // 여러 스레드가 호출하면 값이 유실된다
+}
+```
+
+`AtomicInteger`로 바꾼다.
+
+```java
+private final AtomicInteger count = new AtomicInteger();
+
+public void increase() {
+    count.incrementAndGet(); // CAS로 원자적 증가
+}
+```
+
+## 정리 / 실무 포인트
+
+- `volatile`은 **가시성과 순서**를 보장하고, **원자성**은 보장하지 않는다.
+- 쓰는 스레드가 하나이거나, 쓰는 값이 이전 값에 의존하지 않을 때(`flag = true`) 적합하다. 이전 값을 읽어 계산하는 갱신(`count++`, `if (x == null) x = ...`)에는 `Atomic*`이나 `synchronized`를 쓴다.
+- 여러 변수를 함께 일관되게 바꿔야 하면 `volatile` 여러 개로는 해결되지 않는다. `synchronized`나 `Lock`으로 묶는다.
+- `volatile` 쓰기는 메모리 배리어가 들어가 일반 쓰기보다 비싸다. 필요한 필드에만 붙인다.
+- 동시성 버그는 테스트에서 재현이 잘 안 되고 JIT 최적화나 CPU에 따라 나타났다 사라진다. 코드 리뷰 단계에서 공유 변수마다 "어떤 스레드가 쓰고 읽는가"를 확인하는 것이 가장 확실하다.
+
+## 핵심 질문
+
+답을 먼저 말해 본 뒤 펼쳐서 확인한다.
+
+<details>
+<summary>volatile은 무엇을 보장하고, 무엇을 보장하지 않나요?</summary>
+
+한 스레드가 쓴 값을 다른 스레드가 반드시 볼 수 있게 하는 가시성과, 그 변수를 기준으로 앞뒤 명령어가 재배치되지 않게 하는 순서를 보장한다. 하지만 읽고-계산하고-쓰는 복합 연산의 원자성은 보장하지 않는다. 그래서 `count++`는 `volatile`이어도 값이 유실된다.
+</details>
+
+<details>
+<summary>volatile이 없으면 왜 다른 스레드가 바뀐 값을 못 볼 수 있나요?</summary>
+
+CPU는 값을 코어별 캐시와 레지스터에 두고, JIT 컴파일러는 반복문 안에서 바뀌지 않아 보이는 값을 한 번만 읽도록 최적화한다. Java 메모리 모델상 두 스레드 사이에 happens-before 관계가 없으면 한쪽의 쓰기가 다른 쪽에 보인다는 보장이 없다. `volatile`은 쓰기와 이후 읽기 사이에 happens-before 관계를 만들어 이를 보장한다.
+</details>
+
+<details>
+<summary>volatile, synchronized, AtomicInteger는 각각 언제 쓰나요?</summary>
+
+한 스레드가 쓰고 여러 스레드가 읽는 플래그나 상태 값에는 `volatile`을 쓴다. 단일 값을 여러 스레드가 갱신하는 카운터는 CAS 기반의 `AtomicInteger`가 락 없이 빠르다. 여러 변수를 함께 바꾸거나 여러 단계를 하나로 묶어야 하는 복합 연산은 `synchronized`나 `Lock`을 쓴다.
+</details>
+
+<details>
+<summary>Double-Checked Locking 싱글턴에서 volatile이 왜 필요한가요?</summary>
+
+`new Singleton()`은 메모리 할당, 생성자 실행, 참조 대입으로 나뉘는데, 생성자 실행과 참조 대입의 순서가 바뀔 수 있다. 그러면 다른 스레드가 락 밖의 1차 확인에서 생성자가 끝나지 않은 객체를 받아 쓸 수 있다. `volatile`을 붙이면 생성자 실행이 참조 대입보다 먼저 일어난 것으로 보장된다.
+
+**꼬리 질문** · 더 간단한 방법은? → `static final` 필드로 바로 초기화하거나 Holder 클래스 방식을 쓴다. 클래스 초기화는 JVM이 스레드 안전하게 처리한다.
+</details>
+
+<details>
+<summary>long, double 변수에 volatile을 붙이면 무엇이 달라지나요?</summary>
+
+Java 명세는 `volatile`이 아닌 64비트 값의 쓰기를 32비트씩 나눠 해도 된다고 허용해서, 다른 스레드가 반쯤 쓰인 값을 볼 수 있다. `volatile`을 붙이면 64비트 읽기·쓰기가 원자적으로 보장된다.
+</details>
