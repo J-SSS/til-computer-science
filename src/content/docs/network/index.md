@@ -20,3 +20,10 @@ sidebar:
 - [ ] DNS 레코드 종류 (A, CNAME, MX)
 - [ ] HTTP/1.1, HTTP/2, HTTP/3 비교
 - [ ] 로드 밸런서 (L4 / L7, AWS NLB와 ALB 차이)
+- [ ] TLS 개념과 버전별 차이 (SSL → TLS 1.3)
+- [ ] 프록시 서버
+- [ ] 리버스 프록시
+- [ ] CDN
+- [ ] Shadowsocks (오픈소스 프록시 프로그램)
+- [ ] Outline (오픈소스 VPN 겸 프록시 프로젝트)
+- [ ] 황금방패 (Golden Shield Project, 중국의 인터넷 검열·감시 체계)
