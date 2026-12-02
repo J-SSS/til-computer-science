@@ -13,13 +13,14 @@ sidebar:
 ### Java
 
 - [ ] JVM 구조와 메모리 영역
-- [ ] 가비지 컬렉션 (GC)
-- [ ] String 불변성과 String Pool
+- [ ] 가비지 컬렉션 (GC) 종류와 동작 과정
+- [ ] String 불변성과 String Pool (intern)
 - [ ] equals와 hashCode
 - [ ] HashMap 내부 구조
 - [ ] 제네릭
 - [ ] 동시성 (synchronized, volatile, Atomic)
 - [ ] 람다와 Stream
+- [ ] 직렬화 (Serializable)
 
 ### Spring
 
