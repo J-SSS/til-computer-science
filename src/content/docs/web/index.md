@@ -22,5 +22,5 @@ sidebar:
 - [ ] CORS
 - [ ] REST API 설계
 - [ ] 웹 보안 (XSS, CSRF, SQL Injection)
-- [ ] HTTP 캐시와 CDN
+- [ ] HTTP 캐시 (Cache-Control, ETag)
 - [ ] WebSocket
