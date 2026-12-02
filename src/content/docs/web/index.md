@@ -22,5 +22,6 @@ sidebar:
 - [ ] CORS
 - [ ] REST API 설계
 - [ ] 웹 보안 (XSS, CSRF, SQL Injection)
+- [x] [IMDSv2](/web/imdsv2/)
 - [ ] HTTP 캐시 (Cache-Control, ETag)
 - [ ] WebSocket
