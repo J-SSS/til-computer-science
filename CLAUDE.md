@@ -19,7 +19,7 @@
 - 배포: Vercel (Build `npm run build`, Output `dist`)
 
 ## 명령어
-- `npm run dev`: 개발 서버 (http://localhost:4321, 저장하면 바로 반영)
+- `npm run dev`: 개발 서버 (http://localhost:4321 고정, 저장하면 바로 반영. 이미 떠 있는 서버는 `--force`로 교체)
 - `npm run build`: 정적 빌드 + 검색 인덱스 생성
 - `npm run preview`: 빌드 결과 확인 (검색 기능은 여기서 확인)
 
