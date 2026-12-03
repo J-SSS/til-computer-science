@@ -1,0 +1,176 @@
+---
+title: BGE-M3
+description: Dense·Sparse·Multi-vector 세 가지 검색 표현을 한 번에 만드는 BAAI의 다국어 임베딩 모델
+tags: [BGE-M3, 임베딩, 임베딩 모델, 다국어, Dense, Sparse, ColBERT, 하이브리드 검색, BAAI]
+created: 2026-12-03
+related: [ai/rag]
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 요약
+
+- BGE-M3는 BAAI(베이징 인공지능연구원)가 2024년에 공개한 **텍스트 임베딩 모델**이다. RAG에서 문서와 질문을 벡터로 바꾸는 역할을 한다.
+- 이름의 M3는 **Multi-Linguality**(100개 이상 언어), **Multi-Functionality**(Dense·Sparse·Multi-vector 검색을 한 모델로), **Multi-Granularity**(최대 8192토큰 입력)를 뜻한다.
+- 한국어 성능이 좋고 MIT 라이선스라서 국내 RAG 구축에서 많이 쓰인다.
+
+## 동작 원리
+
+### 임베딩 모델이란
+
+임베딩(Embedding)은 텍스트를 고정 길이의 숫자 벡터로 바꾸는 것이고, 이 변환을 하는 모델이 **임베딩 모델**이다. 의미가 비슷한 문장은 벡터 공간에서 가깝게 놓이도록 학습되어 있어서, 벡터 사이의 거리(코사인 유사도 등)로 의미가 얼마나 비슷한지 계산할 수 있다.
+
+```text
+"서버가 응답하지 않는다"   → [0.12, -0.48, 0.33, ...]  ┐ 가까움
+"서버가 먹통이다"          → [0.10, -0.45, 0.31, ...]  ┘
+"점심 메뉴 추천"           → [-0.62, 0.21, -0.05, ...]   멂
+```
+
+<Aside type="note" title="청킹은 모델이 아니다">
+RAG에서 문서를 조각으로 나누는 **청킹(Chunking)** 은 전처리 규칙이다. 글자 수, 문단, 제목 단위로 자르는 것이 기본이며, 따로 "청킹 모델"이라는 범주는 없다. 문장 사이의 임베딩 유사도를 보고 의미가 바뀌는 지점에서 자르는 시맨틱 청킹(Semantic Chunking)은 임베딩 모델을 **이용하는** 청킹 방법이다.
+</Aside>
+
+### 구조
+
+| 항목 | 내용 |
+| --- | --- |
+| 기반 모델 | XLM-RoBERTa-large (다국어 인코더), 입력 길이를 8192토큰으로 확장 |
+| 파라미터 | 약 5.7억 개 (568M) |
+| Dense 벡터 차원 | 1024 |
+| 최대 입력 | 8192토큰 |
+| 언어 | 100개 이상 |
+| 라이선스 | MIT (상업적 이용 가능) |
+
+### 세 가지 검색 표현
+
+한 번 인코딩하면 마지막 층의 출력에서 세 가지 표현을 함께 뽑는다.
+
+```mermaid
+flowchart LR
+    T[입력 텍스트] --> M[XLM-RoBERTa 인코더]
+    M --> H["토큰별 은닉 벡터<br/>[CLS], t1, t2, ..."]
+    H -->|"[CLS] 벡터 정규화"| D[Dense<br/>1024차원 벡터 1개]
+    H -->|"토큰마다 가중치 계산"| S[Sparse<br/>토큰 → 가중치]
+    H -->|"토큰 벡터 전체"| C[Multi-vector<br/>토큰 수만큼 벡터]
+```
+
+| 표현 | 만드는 방법 | 점수 계산 | 특징 |
+| --- | --- | --- | --- |
+| Dense | `[CLS]` 토큰 벡터를 정규화 | 두 벡터의 내적 (코사인 유사도) | 의미 검색. 벡터 DB에 그대로 저장 |
+| Sparse (Lexical weight) | 각 토큰 벡터에 선형층 + ReLU를 적용해 토큰별 가중치 계산 | 두 텍스트에 **같이 나온 토큰**의 가중치 곱을 합산 | BM25처럼 단어 일치에 강함. 가중치를 모델이 학습 |
+| Multi-vector (ColBERT) | 토큰마다 벡터를 하나씩 둠 | 질문 토큰마다 문서 토큰 중 가장 유사한 값을 골라 평균 (Late interaction) | 가장 정밀하지만 저장 공간과 계산이 큼 |
+
+세 점수를 가중합하면 하이브리드 점수가 된다.
+
+$$
+s_{\text{hybrid}} = w_1 \cdot s_{\text{dense}} + w_2 \cdot s_{\text{sparse}} + w_3 \cdot s_{\text{multi}}
+$$
+
+보통은 Dense + Sparse로 후보를 찾고, Multi-vector 점수는 후보를 다시 정렬할 때만 쓴다. 모든 문서의 토큰 벡터를 저장하고 비교하는 비용이 크기 때문이다.
+
+### 학습 방식
+
+세 표현을 따로 학습시키면 서로 다른 결과를 내므로, BGE-M3는 **자기 지식 증류(Self-Knowledge Distillation)** 를 쓴다. 세 점수를 합친 점수를 "교사" 신호로 삼아 각 표현이 그 순위를 따라가도록 함께 학습한다. 그래서 한 모델 안의 세 표현이 서로를 보완한다.
+
+### 다른 임베딩 모델과 비교
+
+| 모델 | 다국어 | 최대 입력 | Sparse 지원 | 실행 |
+| --- | --- | --- | --- | --- |
+| BGE-M3 | 100개 이상 | 8192 | 있음 (자체 학습) | 로컬 (오픈 가중치) |
+| bge-base-en-v1.5 등 단일 언어 모델 | 영어 위주 | 512 | 없음 | 로컬, 더 작고 빠름 |
+| multilingual-e5-large | 다국어 | 512 | 없음 | 로컬 |
+| 상용 API (OpenAI 등) | 다국어 | 모델마다 다름 | 없음 | API 호출, 데이터가 외부로 나감 |
+
+<Aside type="caution" title="성능 순위는 계속 바뀐다">
+임베딩 모델은 새 모델이 자주 나오고 MTEB 같은 벤치마크 순위도 계속 바뀐다. 모델을 고를 때는 벤치마크 점수보다 **내 문서와 질문으로 직접 검색 정확도를 측정**하는 것이 중요하다.
+</Aside>
+
+## 예시
+
+### FlagEmbedding으로 세 표현 뽑기
+
+```python
+from FlagEmbedding import BGEM3FlagModel
+
+model = BGEM3FlagModel("BAAI/bge-m3", use_fp16=True)  # fp16: 메모리 절반, GPU에서 권장
+
+query = ["JWT 토큰이 탈취되면 어떻게 하나?"]
+docs = [
+    "리프레시 토큰 로테이션과 재사용 감지로 탈취된 토큰을 무효화한다.",
+    "IMDSv2는 세션 토큰으로 SSRF 공격을 막는다.",
+]
+
+q = model.encode(query, return_dense=True, return_sparse=True, return_colbert_vecs=True)
+d = model.encode(docs, return_dense=True, return_sparse=True, return_colbert_vecs=True)
+
+# Dense: 정규화된 1024차원 벡터 → 내적이 곧 코사인 유사도
+dense_scores = q["dense_vecs"] @ d["dense_vecs"].T
+
+# Sparse: {토큰 ID: 가중치} 딕셔너리, 겹치는 토큰의 가중치 곱 합
+sparse_score = model.compute_lexical_matching_score(
+    q["lexical_weights"][0], d["lexical_weights"][0]
+)
+
+# Multi-vector: 토큰별 벡터의 Late interaction 점수
+colbert_score = model.colbert_score(q["colbert_vecs"][0], d["colbert_vecs"][0])
+```
+
+Dense 벡터만 필요하면 `sentence-transformers`로도 불러올 수 있고, Ollama에서도 `bge-m3`로 실행할 수 있다.
+
+### Sparse 출력 모양
+
+Sparse 표현은 "어떤 토큰이 얼마나 중요한가"를 담은 딕셔너리라서 사람이 읽고 해석할 수 있다.
+
+```text
+"JWT 토큰 탈취 대응"
+→ { "JWT": 0.31, "토큰": 0.24, "탈취": 0.28, "대응": 0.12 }   (토큰 단위·값은 예시)
+```
+
+조사, 흔한 단어는 가중치가 낮거나 0이 되고, 핵심어에 높은 가중치가 붙는다. 그래서 Elasticsearch, Milvus 같은 Sparse 벡터를 지원하는 저장소에 넣어 키워드 검색처럼 쓸 수 있다.
+
+## 정리 / 실무 포인트
+
+- **같은 모델로 색인·검색**: 문서와 질문을 같은 모델로 임베딩해야 한다. 모델을 바꾸면 전체 문서를 다시 임베딩한다.
+- **질문 접두어 불필요**: 이전 BGE 영어 모델(v1.5)은 질문 앞에 지시문을 붙이라고 권장했지만, BGE-M3는 질문과 문서에 같은 방식으로 인코딩하면 된다.
+- **하이브리드부터 시작**: Dense만 쓰면 제품명, 에러 코드 같은 정확한 단어 검색이 약하다. BGE-M3는 Sparse를 같이 주므로 추가 모델 없이 하이브리드 검색을 구성할 수 있다.
+- **리랭커와 조합**: 1차 검색 뒤 `bge-reranker-v2-m3` 같은 Cross-encoder 리랭커로 순서를 다시 매기는 구성이 흔하다.
+- **자원**: 임베딩 모델 중에서는 큰 편이다. 대량 색인은 GPU에서 fp16으로 돌리고, 긴 입력일수록 메모리와 시간이 많이 든다. 8192토큰까지 받을 수 있어도 검색 정확도를 위해 청크는 짧게 자르는 편이 낫다.
+- **저장 비용**: Dense 1024차원 float32는 벡터 하나에 4KB다. 문서가 수백만 개면 양자화(int8 등)나 차원 축소를 검토한다. Multi-vector는 토큰 수만큼 벡터가 생기므로 전체 문서에 저장하는 일은 드물다.
+
+## 핵심 질문
+
+답을 먼저 말해 본 뒤 펼쳐서 확인한다.
+
+<details>
+<summary>임베딩 모델은 무엇이고 RAG에서 어떤 역할을 하나요?</summary>
+
+텍스트를 고정 길이 벡터로 바꾸는 모델이다. 의미가 비슷한 텍스트가 가까운 벡터가 되도록 학습되어 있어서 벡터 사이의 유사도로 의미 검색을 할 수 있다. RAG에서는 색인 때 문서 조각을, 질의 때 질문을 같은 모델로 벡터로 바꾸고, 가까운 조각을 찾아 LLM에 넘긴다.
+
+**꼬리 질문** · 청킹도 모델이 하나? → 아니다. 청킹은 문서를 나누는 전처리 규칙이고, 시맨틱 청킹처럼 임베딩 모델을 이용하는 방법이 있을 뿐이다.
+</details>
+
+<details>
+<summary>BGE-M3의 M3는 무엇을 뜻하나요?</summary>
+
+Multi-Linguality, Multi-Functionality, Multi-Granularity다. 100개 이상의 언어를 하나의 벡터 공간에서 다루고, 한 번의 인코딩으로 Dense·Sparse·Multi-vector 세 가지 검색 표현을 만들며, 짧은 문장부터 8192토큰 길이의 문서까지 처리한다.
+</details>
+
+<details>
+<summary>Dense, Sparse, Multi-vector 표현은 어떻게 다른가요?</summary>
+
+Dense는 텍스트 전체를 벡터 하나로 요약해 의미가 비슷한 문서를 찾는다. Sparse는 토큰마다 중요도 가중치를 매겨 같이 나온 단어로 점수를 내므로 정확한 용어 일치에 강하다. Multi-vector는 토큰마다 벡터를 두고 질문 토큰별로 가장 비슷한 문서 토큰을 찾아 점수를 내므로 가장 정밀하지만 저장과 계산 비용이 크다.
+
+**꼬리 질문** · BM25와 BGE-M3 Sparse의 차이는? → BM25는 단어 빈도 통계로 가중치를 정하고, BGE-M3 Sparse는 모델이 문맥을 보고 가중치를 학습한다.
+</details>
+
+<details>
+<summary>BGE-M3로 하이브리드 검색을 어떻게 구성하나요?</summary>
+
+같은 모델로 Dense 벡터와 Sparse 가중치를 함께 뽑아 저장하고, 질문도 두 표현으로 만들어 각각 검색한 뒤 점수를 가중합하거나 RRF로 합친다. 필요하면 상위 후보만 Multi-vector 점수나 리랭커로 다시 정렬한다. 키워드 검색 엔진을 따로 두지 않아도 되는 것이 장점이다.
+</details>
+
+<details>
+<summary>임베딩 모델을 고를 때 무엇을 보나요?</summary>
+
+지원 언어(한국어 성능), 최대 입력 길이, 벡터 차원과 저장 비용, 추론 속도와 필요한 하드웨어, 라이선스, 데이터를 외부 API로 보내도 되는지를 본다. 벤치마크 순위는 참고만 하고, 실제 문서와 질문으로 Recall@k 같은 검색 지표를 직접 측정해 결정한다.
+</details>
