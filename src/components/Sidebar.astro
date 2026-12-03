@@ -21,7 +21,7 @@ const rules = [
 	.join('\n');
 
 // 각 분류 그룹에 하위 문서 수 배지를 붙인다 (분류 Overview 페이지는 제외).
-type Entry = { type: 'link'; href: string } | { type: 'group'; entries: Entry[]; badge?: unknown };
+type Entry = { type: 'link'; href: string } | { type: 'group'; label: string; entries: Entry[]; badge?: unknown };
 const countDocs = (entries: Entry[]): number =>
 	entries.reduce(
 		(n, e) => n + (e.type === 'group' ? countDocs(e.entries) : isMetaHref(e.href) ? 0 : 1),
@@ -34,7 +34,21 @@ const addCounts = (entries: Entry[]) => {
 		addCounts(e.entries);
 	}
 };
-addCounts(Astro.locals.starlightRoute.sidebar as Entry[]);
+// autogenerate는 하위 폴더 그룹 이름을 폴더명(spring)으로 붙이므로, categories.mjs의 subgroups label로 바꾼다.
+const subgroupLabels = new Map(
+	categories.flatMap((c) => c.subgroups ?? []).map((s) => [s.dir.split('/').pop(), s.label]),
+);
+const renameSubgroups = (entries: Entry[]) => {
+	for (const e of entries) {
+		if (e.type !== 'group') continue;
+		e.label = subgroupLabels.get(e.label) ?? e.label;
+		renameSubgroups(e.entries);
+	}
+};
+
+const sidebar = Astro.locals.starlightRoute.sidebar as Entry[];
+renameSubgroups(sidebar);
+addCounts(sidebar);
 ---
 
 <Default />

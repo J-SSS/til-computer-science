@@ -96,15 +96,7 @@ export function toSvg(glyph) {
 
 /** Starlight sidebar(LNB) 설정으로 변환 */
 export function toSidebar() {
-	return categories.map((c) =>
-		c.subgroups
-			? {
-					label: c.label,
-					items: [
-						{ label: 'Overview', link: `/${c.dir}/` },
-						...c.subgroups.map((s) => ({ label: s.label, items: [{ autogenerate: { directory: s.dir } }] })),
-					],
-				}
-			: { label: c.label, items: [{ autogenerate: { directory: c.dir } }] },
-	);
+	// 하위 그룹이 있는 분류도 폴더 전체를 autogenerate한다 (분류 바로 아래 문서가 빠지지 않게).
+	// 하위 그룹 이름(폴더명)은 Sidebar.astro에서 subgroups의 label로 바꾼다.
+	return categories.map((c) => ({ label: c.label, items: [{ autogenerate: { directory: c.dir } }] }));
 }
