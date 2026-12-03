@@ -56,15 +56,14 @@ export const categories = [
 		label: 'Java',
 		// 커피잔
 		glyph: '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5v3.5M12.5 2.5v3.5"/>',
-		description: 'JVM, 언어 특성, Spring 프레임워크',
-		subgroups: [
-			{
-				dir: 'java/spring',
-				label: 'Spring',
-				// 잎사귀
-				glyph: '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8.5-8.5"/>',
-			},
-		],
+		description: 'JVM, 메모리 모델, 언어 특성',
+	},
+	{
+		dir: 'spring',
+		label: 'Spring',
+		// 잎사귀
+		glyph: '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8.5-8.5"/>',
+		description: 'IoC·DI, AOP, MVC, 트랜잭션 등 Spring 프레임워크',
 	},
 	{
 		dir: 'troubleshooting',

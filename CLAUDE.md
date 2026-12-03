@@ -45,7 +45,7 @@
 ## 현재 분류
 - 분류명(LNB, 홈 카드, 분류 개요 제목)은 영문으로 표기
 - `network` Network, `os` Operating System, `data-structure` Data Structure, `algorithm` Algorithm
-- `database` Database, `web` Web, `java` Java (하위 그룹 `java/spring` Spring)
+- `database` Database, `web` Web, `java` Java, `spring` Spring
 - `troubleshooting` Troubleshooting: 주제가 아닌 사례(경험) 분류. 아래 "트러블슈팅 문서 규칙" 참고
 - 분류 Overview 페이지의 LNB 이름은 `Overview`
   - Overview는 문서 수 칩·홈 카드·전체 문서 목록에서 제외 (`categories.mjs`의 `isMetaDoc`)

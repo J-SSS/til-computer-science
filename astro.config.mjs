@@ -11,6 +11,10 @@ export default defineConfig({
 	site: 'https://til-computer-science.vercel.app',
 	// 로컬 개발 서버 포트 고정 (npm run dev는 --force로 기존 서버를 교체)
 	server: { port: 4321 },
+	// 분류 개편으로 옮긴 문서의 이전 주소
+	redirects: {
+		'/java/spring/web-server-factory-customizer/': '/spring/web-server-factory-customizer/',
+	},
 	markdown: {
 		remarkPlugins: [remarkMath, remarkTopicProgress],
 		rehypePlugins: [rehypeKatex],
