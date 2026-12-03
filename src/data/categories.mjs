@@ -66,6 +66,13 @@ export const categories = [
 		description: 'IoC·DI, AOP, MVC, 트랜잭션 등 Spring 프레임워크',
 	},
 	{
+		dir: 'ai',
+		label: 'AI',
+		// 반짝이는 별(생성형 AI)
+		glyph: '<path d="M10 3.5l1.6 4.4a3 3 0 0 0 1.8 1.8L17.8 11.3l-4.4 1.6a3 3 0 0 0-1.8 1.8L10 19.1l-1.6-4.4a3 3 0 0 0-1.8-1.8L2.2 11.3l4.4-1.6a3 3 0 0 0 1.8-1.8z"/><path d="M18.5 2.5v4M16.5 4.5h4"/>',
+		description: 'LLM, 임베딩, RAG 등 AI 활용 기술',
+	},
+	{
 		dir: 'troubleshooting',
 		label: 'Troubleshooting',
 		// 벌레(버그)

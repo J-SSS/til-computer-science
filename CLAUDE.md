@@ -45,7 +45,7 @@
 ## 현재 분류
 - 분류명(LNB, 홈 카드, 분류 개요 제목)은 영문으로 표기
 - `network` Network, `os` Operating System, `data-structure` Data Structure, `algorithm` Algorithm
-- `database` Database, `web` Web, `java` Java, `spring` Spring
+- `database` Database, `web` Web, `java` Java, `spring` Spring, `ai` AI
 - `troubleshooting` Troubleshooting: 주제가 아닌 사례(경험) 분류. 아래 "트러블슈팅 문서 규칙" 참고
 - 분류 Overview 페이지의 LNB 이름은 `Overview`
   - Overview는 문서 수 칩·홈 카드·전체 문서 목록에서 제외 (`categories.mjs`의 `isMetaDoc`)
@@ -135,7 +135,7 @@
   - `build`: 빌드·배포 설정 (`astro.config.mjs`, Vercel 설정)
 - scope: 바꾼 파일의 경로로 정함
   - `src/content/docs/<폴더>/` 안의 문서 → 폴더 이름 (하위 폴더면 마지막 이름)
-    - `network`, `os`, `data-structure`, `algorithm`, `database`, `web`, `java`, `spring`, `troubleshooting`
+    - `network`, `os`, `data-structure`, `algorithm`, `database`, `web`, `java`, `spring`, `ai`, `troubleshooting`
   - 화면·컴포넌트·스타일 (`src/components/`, `src/styles/`, `src/pages/`) → `ui`
   - 설정 파일 (`astro.config.mjs`, `content.config.ts`, `categories.mjs`) → `config`
   - 패키지 (`package.json`, `package-lock.json`) → `deps`
